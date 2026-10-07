@@ -1,3 +1,5 @@
-# ERD
+# Entity Relationship Diagram (ERD)
 
-<!-- Add your ERDs here (e.g. dbdiagram.io export, Mermaid diagram, or an image). -->
+Berikut adalah ERD dari sistem manajemen dan pemesanan tiket:
+
+![ERD](assets/ERDTicketee.png)
