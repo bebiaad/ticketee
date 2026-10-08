@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
 
 export default function Home() {
     return (
@@ -96,7 +97,7 @@ export default function Home() {
                                 key={eventId}
                                 className="flex flex-col overflow-hidden rounded-sm border border-slate-200 bg-white shadow-md"
                             >
-                                <div className="relative aspect-[3/2] w-full overflow-hidden bg-blue-500">
+                                <div className="relative aspect-3/2 w-full overflow-hidden bg-blue-500">
                                     <img
                                         src="/images/TemplateThumbnailImage.jpg"
                                         alt=""
@@ -112,15 +113,69 @@ export default function Home() {
                                         Lorem ipsum dolor sit amet, tensei shitara
                                         slime datta ken
                                     </p>
-                                    <p className="mt-auto pt-3 text-xs text-slate-600">
-                                        YYYY/MM/DD
-                                    </p>
+                                    <div className="mt-auto flex items-center justify-between pt-3 text-xs text-slate-600">
+                                        <p>YYYY/MM/DD</p>
+                                        <p>$100</p>
+                                    </div>
                                 </div>
                             </article>
                         ))}
                     </div>
                 </div>
             </section>
+
+            {/* How it works */}
+            <section className="bg-blue-50 py-16 md:py-24">
+                <div className="mx-auto max-w-7xl px-6">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 sm:items-center sm:gap-x-6">
+                        <h2 className="text-2xl leading-[1.15] font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+                            How It Works
+                        </h2>
+
+                        <p className="col-span-2 text-base leading-relaxed text-slate-600 sm:col-span-1 sm:col-start-1 sm:row-start-2 sm:text-lg">
+                            See what you are—attendees or organizer?
+                        </p>
+                    </div>
+
+                    <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        {[
+                            {
+                                title: 'For Attendees:',
+                                subtitle: 'Find & Buy Tickets',
+                            },
+                            {
+                                title: 'For Organizers:',
+                                subtitle: 'Create & Sell Events',
+                            },
+                            {
+                                title: 'Easy Ticket',
+                                subtitle: 'Management',
+                            },
+                        ].map((item, index) => (
+                            <div
+                                key={index}
+                                className="flex flex-col items-center text-center"
+                            >
+                                <div className="aspect-square w-full max-w-48 overflow-hidden rounded-sm bg-blue-500">
+                                    <img
+                                        src="/images/TemplateSquareImage.jpg"
+                                        alt=""
+                                        className="h-full w-full object-cover"
+                                        loading="lazy"
+                                    />
+                                </div>
+                                <h3 className="mt-4 text-base font-bold text-slate-900">
+                                    {item.title}
+                                    <br />
+                                    {item.subtitle}
+                                </h3>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            <Footer />
         </>
     );
 }
