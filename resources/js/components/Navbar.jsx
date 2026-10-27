@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { getInitials } from '@/lib/user';
-import { home, login, register } from '@/routes';
+import { dashboard, home, login, register } from '@/routes';
 import { index as eventsIndex } from '@/routes/events';
 
 const navigationLinks = [
@@ -10,6 +10,25 @@ const navigationLinks = [
     { label: 'Cara Kerja', href: '/#cara-kerja' },
     { label: 'Buat Event', href: '/#buat-event' },
 ];
+
+function DashboardIcon() {
+    return (
+        <svg
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+        >
+            <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.8}
+                d="M3.75 3.75h6v6h-6v-6Zm10.5 0h6v6h-6v-6Zm-10.5 10.5h6v6h-6v-6Zm10.5 0h6v6h-6v-6Z"
+            />
+        </svg>
+    );
+}
 
 function LogoutIcon() {
     return (
@@ -119,6 +138,14 @@ export default function Navbar() {
                                 role="menu"
                                 className="absolute top-full right-0 mt-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg"
                             >
+                                <Link
+                                    href={dashboard()}
+                                    role="menuitem"
+                                    className="flex items-center gap-2 px-4 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
+                                >
+                                    <DashboardIcon />
+                                    Dashboard
+                                </Link>
                                 <button
                                     type="button"
                                     onClick={handleLogout}
@@ -222,6 +249,14 @@ export default function Navbar() {
                                     </p>
                                 </div>
                             </div>
+                            <Link
+                                href={dashboard()}
+                                onClick={() => setIsMobileMenuOpen(false)}
+                                className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                            >
+                                <DashboardIcon />
+                                Dashboard
+                            </Link>
                             <button
                                 type="button"
                                 onClick={handleLogout}

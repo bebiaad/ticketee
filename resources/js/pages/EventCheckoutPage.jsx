@@ -1,16 +1,19 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import CheckoutStepper from '@/components/CheckoutStepper';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/components/AuthProvider';
 import events from '@/data/events.json';
 import { formatPrice, formatShortSchedule, getRemaining } from '@/lib/event';
+import { createOrder } from '@/lib/order';
 import { getInitials } from '@/lib/user';
 import { login as loginPage } from '@/routes';
 import {
     checkout as eventCheckout,
     index as eventsIndex,
     show as eventShow,
+    success as eventSuccess,
 } from '@/routes/events';
 
 const MAX_TICKETS = 5;
@@ -234,20 +237,23 @@ export default function EventCheckoutPage({
         setFieldErrors(nextErrors);
 
         if (Object.keys(nextErrors).length > 0) {
-            setFormMessage({
-                type: 'error',
-                text: 'Lengkapi data peserta dan setujui syarat pembelian.',
-            });
+            setFormMessage(
+                'Lengkapi data peserta dan setujui syarat pembelian.',
+            );
 
             return;
         }
 
-        setFormMessage({
-            type: 'success',
-            text: isFree
-                ? 'Data peserta sudah lengkap. Pesanan gratis siap dikonfirmasi.'
-                : 'Data peserta sudah lengkap. Lanjut ke pembayaran.',
+        const order = createOrder({
+            event,
+            tickets,
+            total: totalPrice,
+            method: isFree ? 'Gratis' : 'QRIS',
         });
+
+        router.visit(
+            eventSuccess({ event: event.id }, { query: { order: order.id } }),
+        );
     }
 
     return (
@@ -277,25 +283,17 @@ export default function EventCheckoutPage({
                         <h1 className="text-3xl font-bold tracking-tight text-slate-900">
                             Isi data peserta
                         </h1>
-                        <CheckoutStepper />
+                        <CheckoutStepper currentStep={2} />
                     </div>
 
                     <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
                         <div className="min-w-0 space-y-6 lg:col-span-2">
                             {formMessage && (
                                 <div
-                                    role={
-                                        formMessage.type === 'error'
-                                            ? 'alert'
-                                            : 'status'
-                                    }
-                                    className={`rounded-xl px-4 py-3 text-sm ${
-                                        formMessage.type === 'error'
-                                            ? 'bg-red-50 text-red-600'
-                                            : 'bg-emerald-50 text-emerald-700'
-                                    }`}
+                                    role="alert"
+                                    className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600"
                                 >
-                                    {formMessage.text}
+                                    {formMessage}
                                 </div>
                             )}
 
@@ -604,50 +602,5 @@ export default function EventCheckoutPage({
                 <Footer />
             </div>
         </>
-    );
-}
-
-function CheckoutStepper() {
-    return (
-        <ol
-            className="flex flex-wrap items-center gap-2 text-xs sm:text-sm"
-            aria-label="Langkah pemesanan"
-        >
-            <li className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-700 text-white">
-                    <svg
-                        className="h-3.5 w-3.5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                    >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2.5}
-                            d="m4.5 12.75 6 6 9-13.5"
-                        />
-                    </svg>
-                </span>
-                <span className="font-medium text-slate-700">Pilih tiket</span>
-            </li>
-            <li className="h-px w-6 bg-slate-300 sm:w-8" aria-hidden="true" />
-            <li className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0070D6] text-xs font-semibold text-white">
-                    2
-                </span>
-                <span className="font-semibold text-[#0070D6]">
-                    Data peserta
-                </span>
-            </li>
-            <li className="h-px w-6 bg-slate-300 sm:w-8" aria-hidden="true" />
-            <li className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 text-xs font-semibold text-slate-400">
-                    3
-                </span>
-                <span className="text-slate-400">Pembayaran</span>
-            </li>
-        </ol>
     );
 }

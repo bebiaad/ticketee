@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { home } from '@/routes';
+import { dashboard, home } from '@/routes';
 import { index as eventsIndex } from '@/routes/events';
 
 const footerColumns = [
@@ -14,7 +14,7 @@ const footerColumns = [
         title: 'Panitia',
         links: [
             { label: 'Buat event', href: '/#buat-event' },
-            { label: 'Dashboard', href: '#' },
+            { label: 'Dashboard', href: dashboard().url },
         ],
     },
     {
