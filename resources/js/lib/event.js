@@ -51,6 +51,20 @@ export function getEventSchedule(startAt) {
     };
 }
 
+export function formatShortSchedule(startAt) {
+    const date = new Date(startAt);
+    const weekday = date.toLocaleDateString('id-ID', { weekday: 'short' });
+    const day = date.getDate();
+    const month = date.toLocaleDateString('id-ID', { month: 'short' });
+    const year = date.getFullYear();
+    const time = date.toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+
+    return `${weekday}, ${day} ${month} ${year} · ${time} WITA`;
+}
+
 export function formatLongDate(startAt) {
     return new Date(startAt).toLocaleDateString('id-ID', {
         weekday: 'long',

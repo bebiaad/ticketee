@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
+import { getInitials } from '@/lib/user';
 import { home, login, register } from '@/routes';
 import { index as eventsIndex } from '@/routes/events';
 
@@ -9,17 +10,6 @@ const navigationLinks = [
     { label: 'Cara Kerja', href: '/#cara-kerja' },
     { label: 'Buat Event', href: '/#buat-event' },
 ];
-
-function getInitials(name = '') {
-    const initials = name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase() ?? '')
-        .join('');
-
-    return initials || 'U';
-}
 
 function LogoutIcon() {
     return (

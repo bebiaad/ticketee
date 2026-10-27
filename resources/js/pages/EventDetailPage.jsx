@@ -13,7 +13,10 @@ import {
     publishedEvents,
 } from '@/lib/event';
 import { home } from '@/routes';
-import { index as eventsIndex } from '@/routes/events';
+import {
+    checkout as eventCheckout,
+    index as eventsIndex,
+} from '@/routes/events';
 
 export default function EventDetailPage({ event: eventId }) {
     const event = events.find((item) => item.id === eventId);
@@ -261,17 +264,25 @@ export default function EventDetailPage({ event: eventId }) {
                                     </span>
                                 </div>
 
-                                <button
-                                    type="button"
-                                    disabled={isSoldOut}
-                                    className="mt-5 w-full rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-                                >
-                                    {isSoldOut ? 'Tiket habis' : 'Pesan tiket'}
-                                </button>
+                                {isSoldOut ? (
+                                    <span className="mt-5 block w-full cursor-not-allowed rounded-lg bg-slate-300 px-6 py-3 text-center text-sm font-semibold text-white">
+                                        Tiket habis
+                                    </span>
+                                ) : (
+                                    <Link
+                                        href={eventCheckout(
+                                            { event: event.id },
+                                            { query: { quantity } },
+                                        )}
+                                        className="mt-5 block w-full rounded-lg bg-blue-600 px-6 py-3 text-center text-sm font-semibold text-white transition hover:bg-blue-700"
+                                    >
+                                        Pesan tiket
+                                    </Link>
+                                )}
 
                                 <p className="mt-3 text-center text-xs leading-relaxed text-slate-500">
-                                    Kamu akan diminta masuk dulu, lalu kembali
-                                    ke sini untuk mengisi data peserta.
+                                    Kamu akan diminta masuk dulu, lalu lanjut
+                                    mengisi data peserta.
                                 </p>
 
                                 <button

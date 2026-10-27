@@ -74,6 +74,22 @@ export function registerUser({ nama, email, password }) {
     return user;
 }
 
+export function getSafeRedirectTarget(url) {
+    const queryString = url.split('?')[1] ?? '';
+    const target = new URLSearchParams(queryString).get('redirect');
+
+    if (
+        !target ||
+        !target.startsWith('/') ||
+        target.startsWith('//') ||
+        target.includes('\\')
+    ) {
+        return null;
+    }
+
+    return target;
+}
+
 export function getStoredUser() {
     if (typeof window === 'undefined') {
         return null;

@@ -1,9 +1,13 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AuthLayout from '@/components/AuthLayout';
 import { useAuth } from '@/components/AuthProvider';
 import EyeIcon from '@/components/EyeIcon';
-import { findUserByEmail, registerUser } from '@/lib/auth';
+import {
+    findUserByEmail,
+    getSafeRedirectTarget,
+    registerUser,
+} from '@/lib/auth';
 import { home, login as loginPage } from '@/routes';
 
 const inputBaseClass =
@@ -41,6 +45,11 @@ function getPasswordStrength(password) {
 
 export default function RegisterPage() {
     const { login } = useAuth();
+    const { url } = usePage();
+    const redirectTarget = getSafeRedirectTarget(url);
+    const loginHref = redirectTarget
+        ? loginPage({ query: { redirect: redirectTarget } }).url
+        : loginPage().url;
     const [form, setForm] = useState({
         nama: '',
         email: '',
@@ -104,7 +113,7 @@ export default function RegisterPage() {
         });
 
         login(user, true);
-        router.visit(home());
+        router.visit(redirectTarget ?? home());
     }
 
     return (
@@ -354,7 +363,7 @@ export default function RegisterPage() {
                 <p className="mt-6 text-center text-sm text-slate-500">
                     Sudah punya akun?{' '}
                     <Link
-                        href={loginPage()}
+                        href={loginHref}
                         className="font-semibold text-[#0070D6] hover:underline"
                     >
                         Masuk

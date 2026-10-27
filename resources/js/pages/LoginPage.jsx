@@ -1,13 +1,18 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AuthLayout from '@/components/AuthLayout';
 import { useAuth } from '@/components/AuthProvider';
 import EyeIcon from '@/components/EyeIcon';
-import { findUserByCredentials } from '@/lib/auth';
+import { findUserByCredentials, getSafeRedirectTarget } from '@/lib/auth';
 import { home, register as registerPage } from '@/routes';
 
 export default function LoginPage() {
     const { login } = useAuth();
+    const { url } = usePage();
+    const redirectTarget = getSafeRedirectTarget(url);
+    const registerHref = redirectTarget
+        ? registerPage({ query: { redirect: redirectTarget } }).url
+        : registerPage().url;
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [remember, setRemember] = useState(false);
@@ -26,7 +31,7 @@ export default function LoginPage() {
         }
 
         login(user, remember);
-        router.visit(home());
+        router.visit(redirectTarget ?? home());
     }
 
     return (
@@ -147,7 +152,7 @@ export default function LoginPage() {
                 <p className="mt-6 text-center text-sm text-slate-500">
                     Belum punya akun?{' '}
                     <Link
-                        href={registerPage()}
+                        href={registerHref}
                         className="font-semibold text-[#0070D6] hover:underline"
                     >
                         Daftar sekarang
