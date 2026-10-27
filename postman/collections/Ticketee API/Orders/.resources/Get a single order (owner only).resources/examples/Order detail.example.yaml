@@ -1,0 +1,85 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/orders/:order"
+  method: GET
+  headers:
+    - key: Accept
+      value: application/json
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+  pathVariables:
+    - key: order
+      value: c3d4e5f6-0000-0000-0000-000000000001
+      disabled: false
+      description: Order UUID
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": "c3d4e5f6-0000-0000-0000-000000000001",
+        "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+        "id_event": "756691d3-67f9-4fe1-9766-410784203e3b",
+        "quantity": 2,
+        "total_harga": 70000,
+        "status": "paid",
+        "created_at": "1994-10-08T23:34:46.144Z",
+        "updated_at": "1969-12-06T23:08:49.683Z"
+      }
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "c3d4e5f6-0000-0000-0000-000000000001",
+            "format": "uuid"
+          },
+          "id_user": {
+            "type": "string",
+            "example": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "format": "uuid"
+          },
+          "id_event": {
+            "type": "string",
+            "example": "756691d3-67f9-4fe1-9766-410784203e3b",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 2
+          },
+          "total_harga": {
+            "type": "integer",
+            "example": 70000,
+            "description": "Total price in IDR"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "cancelled"
+            ],
+            "example": "paid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+order: 1000

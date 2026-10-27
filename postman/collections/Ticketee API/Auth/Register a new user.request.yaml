@@ -1,0 +1,71 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "nama": "Craig Herwitz",
+      "email": "craig.herwitz@kampus.ac.id",
+      "password": "password123",
+      "password_confirmation": "password123"
+    }
+  $type: |-
+    {
+      "type": "object",
+      "properties": {
+        "nama": {
+          "type": "string",
+          "example": "Craig Herwitz"
+        },
+        "email": {
+          "type": "string",
+          "example": "craig.herwitz@kampus.ac.id",
+          "format": "email"
+        },
+        "password": {
+          "type": "string",
+          "minLength": 8,
+          "example": "password123"
+        },
+        "password_confirmation": {
+          "type": "string",
+          "example": "password123"
+        }
+      },
+      "required": [
+        "nama",
+        "email",
+        "password",
+        "password_confirmation"
+      ]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 201 Created", () => {
+        pm.response.to.have.status(201);
+      });
+
+      pm.test("Response has token and user", () => {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("token").that.is.a("string");
+        pm.expect(json).to.have.property("token_type", "Bearer");
+        pm.expect(json).to.have.property("user").that.is.an("object");
+        pm.expect(json.user).to.have.property("id");
+        pm.expect(json.user).to.have.property("email");
+      });
+
+      pm.test("Stores bearer token in environment", () => {
+        const token = pm.response.json().token;
+        pm.environment.set("bearerToken", token);
+        pm.expect(token).to.be.a("string").and.not.empty;
+      });
+settings: {}
+examples: ./.resources/Register a new user.resources/examples
+order: 1000

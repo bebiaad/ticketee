@@ -1,0 +1,52 @@
+$kind: http-request
+description: |
+  Returns the authenticated user's ticket holdings, check-in counts for
+  events they organise, and a recent activity feed.
+url: "{{baseUrl}}/api/dashboard"
+method: GET
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200 OK", () => {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Response has ticketHoldings array", () => {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("ticketHoldings").that.is.an("array");
+      });
+
+      pm.test("Response has checkIns object", () => {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("checkIns").that.is.an("object");
+      });
+
+      pm.test("Response has activities array", () => {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("activities").that.is.an("array");
+      });
+
+      pm.test("Each activity has required fields", () => {
+        const activities = pm.response.json().activities;
+        activities.forEach(activity => {
+          pm.expect(activity).to.have.property("waktu").that.is.a("string");
+          pm.expect(activity).to.have.property("aktivitas").that.is.a("string");
+          pm.expect(activity).to.have.property("sebagai");
+          pm.expect(["Panitia", "Peserta"]).to.include(activity.sebagai);
+          pm.expect(activity).to.have.property("tone");
+          pm.expect(["positive", "success", "neutral", "negative"]).to.include(activity.tone);
+        });
+      });
+settings: {}
+examples: ./.resources/Get dashboard data for the authenticated user.resources/examples
+order: 1000

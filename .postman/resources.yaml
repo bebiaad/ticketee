@@ -1,9 +1,16 @@
-# Use this workspace to collaborate
 workspace:
-  id: a4807432-ed0e-4b0c-8e47-0d3d7b73924f
-
-# All resources in the `postman/` folder are automatically registered in Local View.
-# Point to additional files outside the `postman/` folder to register them individually. Example:
-#localResources:
-#  collections:
-#    - ../tests/E2E Test Collection/
+  id: d45fd735-c812-49fc-a74a-7df1ccd940f8
+resourceNameMappings:
+  specs:
+    - ../postman/specs/ticketee-api.yaml: ticketee-api.yaml
+cloudResources:
+  collections:
+    ../postman/collections/Ticketee API: 56398264-511e6ca4-c64f-40ab-a5f8-0a9a69996922
+  environments:
+    ../postman/environments/Ticketee Local.environment.yaml: 56398264-88a7640e-11b3-47b4-964f-1e2eb9c32513
+  specs:
+    ../postman/specs/ticketee-api.yaml: 98e0bd99-86d4-4539-87a1-7fb7a0685d2f
+  documents:
+    ../postman/documents/README.md: fba51fc1-10ee-4084-9e85-da9b39cf6e5b
+  globals:
+    ../postman/globals/workspace.globals.yaml: 97d4f490-8c91-4acc-8370-4bc553cf1f19

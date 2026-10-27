@@ -1,0 +1,19 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/events/:event"
+  method: GET
+  pathVariables:
+    - key: event
+      value: 756691d3-67f9-4fe1-9766-410784203e3b
+      disabled: false
+      description: Event UUID
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 404
+  statusText: Not Found
+  body:
+    type: text
+    content: ""
+order: 2000

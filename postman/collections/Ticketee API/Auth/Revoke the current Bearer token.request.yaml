@@ -1,0 +1,32 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/auth/logout"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200 OK", () => {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Response confirms logout", () => {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("message").that.is.a("string");
+      });
+
+      pm.test("Clears bearer token from environment", () => {
+        pm.environment.unset("bearerToken");
+      });
+settings: {}
+examples: ./.resources/Revoke the current Bearer token.resources/examples
+order: 3000

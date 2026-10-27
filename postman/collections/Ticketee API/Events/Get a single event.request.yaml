@@ -1,0 +1,49 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/events/:event"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: event
+    value: '{{eventId}}'
+    disabled: false
+    description: Event UUID
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+body:
+  type: text
+  content: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200 OK", () => {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Response is a valid event object", () => {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("id").that.is.a("string");
+        pm.expect(json).to.have.property("nama_event").that.is.a("string");
+        pm.expect(json).to.have.property("organisasi").that.is.a("string");
+        pm.expect(json).to.have.property("kategori_event").that.is.a("string");
+        pm.expect(json).to.have.property("lokasi").that.is.a("string");
+        pm.expect(json).to.have.property("harga_tiket").that.is.a("number");
+        pm.expect(json).to.have.property("quota_tiket").that.is.a("number");
+        pm.expect(json).to.have.property("status");
+      });
+settings: {}
+examples: ./.resources/Get a single event.resources/examples
+order: 3000
