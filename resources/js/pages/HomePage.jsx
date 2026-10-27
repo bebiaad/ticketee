@@ -7,7 +7,7 @@ export default function Home() {
         <>
             <Head title="Home" />
             <Navbar />
-            <section class="py-16 md:py-24">
+            <section className="py-16 md:py-24">
 
                 <div className="mx-auto max-w-7xl px-6">
                     <div className="grid items-center gap-12 lg:grid-cols-12">
@@ -18,16 +18,16 @@ export default function Home() {
                                 Own
                             </h1>
 
-                            <p class="mt-6 text-lg leading-relaxed text-slate-600">
+                            <p className="mt-6 text-lg leading-relaxed text-slate-600">
                                 Buy tickets instantly, browse a vibrant community,
                                 or manage your organization's events and sales
                                 effortlessly.
                             </p>
 
-                            <div class="flex-start mt-8 flex items-start gap-4">
+                            <div className="flex-start mt-8 flex items-start gap-4">
                                 <a
                                     href="#"
-                                    class="item-center inline-flex gap-2 rounded-xl bg-blue-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                                    className="item-center inline-flex gap-2 rounded-xl bg-blue-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
                                 >
                                     Explore Events
                                     <svg
@@ -36,7 +36,7 @@ export default function Home() {
                                         viewBox="0 0 24 24"
                                         stroke-width="1.5"
                                         stroke="currentColor"
-                                        class="size-6"
+                                        className="size-6"
                                     >
                                         <path
                                             stroke-linecap="round"
@@ -47,23 +47,23 @@ export default function Home() {
                                 </a>
                                 <a
                                     href="#"
-                                    class="rounded-xl border-2 border-blue-500 px-6 py-3.5 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
+                                    className="rounded-xl border-2 border-blue-500 px-6 py-3.5 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
                                 >
                                     Create Your Events
                                 </a>
                             </div>
 
-                            <div class="mt-8 flex items-center gap-2 text-sm text-slate-500">
+                            <div className="mt-8 flex items-center gap-2 text-sm text-slate-500">
                                 <span>Make your event merrier with us.</span>
                             </div>
                         </div>
 
                         {/* kanan */}
-                        <div class="relative flex justify-center lg:col-span-6">
+                        <div className="relative flex justify-center lg:col-span-6">
                             <img
                                 src="/images/HomePage_LandingHero.jpg"
                                 alt="Landing Hero"
-                                class="h-auto w-full max-w-3xl object-contain"
+                                className="h-auto w-full max-w-3xl object-contain"
                                 loading="eager"
                             />
                         </div>
