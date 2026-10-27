@@ -1,0 +1,89 @@
+import events from '@/data/events.json';
+import homeData from '@/data/home.json';
+
+const accentByCategory = Object.fromEntries(
+    homeData.categories.map((category) => [category.name, category.accent]),
+);
+
+export const publishedEvents = events.filter(
+    (event) => event.status === 'published',
+);
+
+export function getCategoryAccent(kategoriEvent) {
+    return accentByCategory[kategoriEvent] ?? '#2F8BF5';
+}
+
+export function getRemaining(event) {
+    return event.quota_tiket - event.tiket_terjual;
+}
+
+export function getRemainingTone(remaining) {
+    if (remaining <= 15) {
+        return 'text-red-500';
+    }
+
+    if (remaining <= 30) {
+        return 'text-orange-500';
+    }
+
+    return 'text-slate-500';
+}
+
+export function formatPrice(hargaTiket) {
+    if (hargaTiket === 0) {
+        return 'Gratis';
+    }
+
+    return `Rp${hargaTiket.toLocaleString('id-ID')}`;
+}
+
+export function getEventSchedule(startAt) {
+    const date = new Date(startAt);
+
+    return {
+        day: date.getDate().toString(),
+        month: date.toLocaleString('id-ID', { month: 'short' }).toUpperCase(),
+        weekday: date.toLocaleString('id-ID', { weekday: 'short' }),
+        time: date.toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+        }),
+    };
+}
+
+export function formatLongDate(startAt) {
+    return new Date(startAt).toLocaleDateString('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    });
+}
+
+export function formatTimeRange(startAt, endAt) {
+    const start = new Date(startAt).toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+    const end = new Date(endAt).toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+
+    return `${start} - ${end} WITA`;
+}
+
+export function formatRegistrationClose(closeAt) {
+    const date = new Date(closeAt);
+    const day = date.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    });
+    const time = date.toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+
+    return `${day}, ${time}`;
+}
