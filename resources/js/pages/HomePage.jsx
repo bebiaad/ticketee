@@ -1,179 +1,248 @@
-import { Head } from '@inertiajs/react';
-import Navbar from '@/components/Navbar';
+import { Head, Link } from '@inertiajs/react';
+import EventCard from '@/components/EventCard';
 import Footer from '@/components/Footer';
+import Navbar from '@/components/Navbar';
+import homeData from '@/data/home.json';
+import { publishedEvents } from '@/lib/event';
+import { index as eventsIndex } from '@/routes/events';
+
+const steps = [
+    {
+        number: '1',
+        color: '#2F6FED',
+        eyebrow: 'Untuk peserta',
+        title: 'Cari event dan pesan tiket',
+        description:
+            'Pilih event, tentukan jumlah tiket, lalu isi nama dan email tiap peserta. Bisa sekaligus untuk temanmu.',
+    },
+    {
+        number: '2',
+        color: '#0F2747',
+        eyebrow: 'Untuk panitia',
+        title: 'Buat event dan jual tiket',
+        description:
+            'Isi detail acara, atur harga dan kuota, lalu publikasikan. Penjualan dan peserta terpantau di dashboard.',
+    },
+    {
+        number: '3',
+        color: '#16A34A',
+        eyebrow: 'Di hari acara',
+        title: 'Masuk pakai kode QR',
+        description:
+            'E-tiket dikirim ke email setiap peserta. Panitia cukup memindai kode QR untuk check-in.',
+    },
+];
 
 export default function Home() {
     return (
         <>
-            <Head title="Home" />
+            <Head title="Beranda" />
             <Navbar />
-            <section class="py-16 md:py-24">
 
-                <div className="mx-auto max-w-7xl px-6">
-                    <div className="grid items-center gap-12 lg:grid-cols-12">
-                        {/* kiri */}
-                        <div className="lg:col-span-6">
-                            <h1 className="mt-12 text-3xl leading-[1.15] font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
-                                Discover & Experience Events Near You, or Host Your
-                                Own
+            <main>
+                {/* Hero */}
+                <section className="relative overflow-hidden bg-[#F5F8FC] pt-14 pb-16 sm:pt-20">
+                    <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
+                        <div>
+                            <span className="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-600">
+                                Platform ticket event kampus
+                            </span>
+
+                            <h1 className="mt-6 max-w-xl text-4xl leading-[1.08] font-bold tracking-tight text-slate-900 sm:text-5xl">
+                                Temukan event kampus, amankan tiketnya dalam
+                                hitungan menit.
                             </h1>
 
-                            <p class="mt-6 text-lg leading-relaxed text-slate-600">
-                                Buy tickets instantly, browse a vibrant community,
-                                or manage your organization's events and sales
-                                effortlessly.
+                            <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
+                                Seminar, workshop, konser, sampai bazar dari
+                                organisasi di kampusmu. Beli tiket untuk dirimu
+                                dan teman, lalu tunjukkan kode QR saat masuk.
                             </p>
 
-                            <div class="flex-start mt-8 flex items-start gap-4">
+                            <div className="mt-8 flex flex-wrap gap-3">
                                 <a
-                                    href="#"
-                                    class="item-center inline-flex gap-2 rounded-xl bg-blue-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                                    href="#event"
+                                    className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
                                 >
-                                    Explore Events
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        stroke-width="1.5"
-                                        stroke="currentColor"
-                                        class="size-6"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            d="M17.25 8.25 21 12m0 0-3.75 3.75M21 12H3"
-                                        />
-                                    </svg>
+                                    Jelajahi Event
                                 </a>
                                 <a
-                                    href="#"
-                                    class="rounded-xl border-2 border-blue-500 px-6 py-3.5 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
+                                    href="#buat-event"
+                                    className="rounded-lg border border-blue-200 bg-white px-6 py-3 text-sm font-semibold text-blue-600 transition hover:border-blue-300 hover:bg-blue-50"
                                 >
-                                    Create Your Events
+                                    Buat Event Kamu
                                 </a>
-                            </div>
-
-                            <div class="mt-8 flex items-center gap-2 text-sm text-slate-500">
-                                <span>Make your event merrier with us.</span>
                             </div>
                         </div>
 
-                        {/* kanan */}
-                        <div class="relative flex justify-center lg:col-span-6">
+                        <div className="flex justify-center lg:justify-end">
                             <img
-                                src="/images/HomePage_LandingHero.jpg"
-                                alt="Landing Hero"
-                                class="h-auto w-full max-w-3xl object-contain"
+                                src="/images/LandingPageHero.webp"
+                                alt="Pratinjau tiket event Ticketee"
+                                className="w-full max-w-md object-contain sm:max-w-lg"
                                 loading="eager"
                             />
                         </div>
                     </div>
+                </section>
+
+                {/* Search */}
+                <div className="relative z-10 mx-auto -mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
+                    <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_20px_45px_-25px_rgba(15,39,71,0.55)] lg:flex-row lg:items-center">
+                        <label className="flex flex-1 items-center gap-3 px-3 py-2">
+                            <span className="sr-only">Cari event</span>
+                            <svg
+                                className="h-5 w-5 shrink-0 text-slate-400"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                strokeWidth={1.8}
+                                aria-hidden="true"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"
+                                />
+                            </svg>
+                            <input
+                                type="search"
+                                placeholder="Cari event, organisasi, atau lokasi"
+                                className="w-full min-w-0 bg-transparent text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none"
+                            />
+                        </label>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                            {homeData.filters.map((filter) => (
+                                <button
+                                    key={filter}
+                                    type="button"
+                                    className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
+                                >
+                                    {filter}
+                                </button>
+                            ))}
+                            <button
+                                type="button"
+                                className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+                            >
+                                Cari
+                            </button>
+                        </div>
+                    </div>
                 </div>
-            </section>
 
-            {/* Featured events */}
-            <section className="bg-slate-100/80 py-16 md:py-24">
-                <div className="mx-auto max-w-7xl px-6">
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 sm:items-center sm:gap-x-6">
-                        <h2 className="text-2xl leading-[1.15] font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
-                            Featured Events
+                {/* Events */}
+                <section
+                    id="event"
+                    className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-10 pb-16 sm:px-6 lg:px-8"
+                >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <h2 className="text-3xl font-bold tracking-tight text-slate-900">
+                                Event yang sedang dibuka
+                            </h2>
+                            <p className="mt-2 text-sm text-slate-500 sm:text-base">
+                                Registrasi masih dibuka. Pesan tiket sebelum
+                                kuotanya habis.
+                            </p>
+                        </div>
+
+                        <Link
+                            href={eventsIndex()}
+                            className="group inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 transition hover:text-blue-700"
+                        >
+                            Lihat semua event
+                            <svg
+                                className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                strokeWidth={2}
+                                aria-hidden="true"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                                />
+                            </svg>
+                        </Link>
+                    </div>
+
+                    <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        {publishedEvents.slice(0, 6).map((event) => (
+                            <EventCard key={event.id} event={event} />
+                        ))}
+                    </div>
+                </section>
+
+                {/* How it works */}
+                <section
+                    id="cara-kerja"
+                    className="scroll-mt-24 bg-[#F5F7FA] py-16"
+                >
+                    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                        <h2 className="text-3xl font-bold tracking-tight text-slate-900">
+                            Cara kerja Ticketee
                         </h2>
-
-                        <p className="col-span-2 text-base leading-relaxed text-slate-600 sm:col-span-1 sm:col-start-1 sm:row-start-2 sm:text-lg">
-                            See active events you can join right now
+                        <p className="mt-2 max-w-2xl text-sm text-slate-500 sm:text-base">
+                            Satu akun untuk dua peran: ikut event sebagai
+                            peserta, atau buat event sebagai panitia.
                         </p>
 
-                        <a href="#" className="group col-start-2 row-start-1 inline-flex min-h-11 items-center justify-self-end whitespace-nowrap text-sm font-semibold text-blue-600 transition hover:text-blue-700 sm:row-span-2 sm:self-center">
-                            See More
-                            <svg className="ml-1.5 h-4 w-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                            </svg>
+                        <div className="mt-8 grid gap-6 lg:grid-cols-3">
+                            {steps.map((step) => (
+                                <div
+                                    key={step.number}
+                                    className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100"
+                                >
+                                    <span
+                                        className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold text-white"
+                                        style={{ backgroundColor: step.color }}
+                                    >
+                                        {step.number}
+                                    </span>
+                                    <p className="mt-5 text-xs font-medium text-slate-500">
+                                        {step.eyebrow}
+                                    </p>
+                                    <h3 className="mt-1 text-lg font-semibold text-slate-900">
+                                        {step.title}
+                                    </h3>
+                                    <p className="mt-2 text-sm leading-relaxed text-slate-500">
+                                        {step.description}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                {/* CTA */}
+                <section
+                    id="buat-event"
+                    className="mx-auto max-w-7xl scroll-mt-24 px-4 py-14 sm:px-6 lg:px-8"
+                >
+                    <div className="flex flex-col gap-6 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-10 sm:py-10">
+                        <div>
+                            <h2 className="text-2xl font-bold text-white sm:text-3xl">
+                                Punya acara di organisasimu?
+                            </h2>
+                            <p className="mt-2 text-sm text-blue-100 sm:text-base">
+                                Buat halaman event, buka penjualan tiket, dan
+                                pantau check-in peserta dari satu dashboard.
+                            </p>
+                        </div>
+
+                        <a
+                            href="#buat-event"
+                            className="inline-flex shrink-0 self-start rounded-lg bg-white px-6 py-3 text-sm font-semibold text-blue-600 shadow-sm transition hover:bg-blue-50 sm:self-auto"
+                        >
+                            Buat Event
                         </a>
                     </div>
-
-                    <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {[1, 2, 3].map((eventId) => (
-                            <article
-                                key={eventId}
-                                className="flex flex-col overflow-hidden rounded-sm border border-slate-200 bg-white shadow-md"
-                            >
-                                <div className="relative aspect-3/2 w-full overflow-hidden bg-blue-500">
-                                    <img
-                                        src="/images/TemplateThumbnailImage.jpg"
-                                        alt=""
-                                        className="absolute inset-0 h-full w-full object-cover"
-                                        loading="lazy"
-                                    />
-                                </div>
-                                <div className="flex flex-1 flex-col p-4">
-                                    <h3 className="text-base font-bold text-slate-900">
-                                        Lorem ipsum
-                                    </h3>
-                                    <p className="mt-1 text-sm leading-snug text-slate-700">
-                                        Lorem ipsum dolor sit amet, tensei shitara
-                                        slime datta ken
-                                    </p>
-                                    <div className="mt-auto flex items-center justify-between pt-3 text-xs text-slate-600">
-                                        <p>YYYY/MM/DD</p>
-                                        <p>$100</p>
-                                    </div>
-                                </div>
-                            </article>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            {/* How it works */}
-            <section className="bg-blue-50 py-16 md:py-24">
-                <div className="mx-auto max-w-7xl px-6">
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 sm:items-center sm:gap-x-6">
-                        <h2 className="text-2xl leading-[1.15] font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
-                            How It Works
-                        </h2>
-
-                        <p className="col-span-2 text-base leading-relaxed text-slate-600 sm:col-span-1 sm:col-start-1 sm:row-start-2 sm:text-lg">
-                            See what you are—attendees or organizer?
-                        </p>
-                    </div>
-
-                    <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {[
-                            {
-                                title: 'For Attendees:',
-                                subtitle: 'Find & Buy Tickets',
-                            },
-                            {
-                                title: 'For Organizers:',
-                                subtitle: 'Create & Sell Events',
-                            },
-                            {
-                                title: 'Easy Ticket',
-                                subtitle: 'Management',
-                            },
-                        ].map((item, index) => (
-                            <div
-                                key={index}
-                                className="flex flex-col items-center text-center"
-                            >
-                                <div className="aspect-square w-full max-w-48 overflow-hidden rounded-sm bg-blue-500">
-                                    <img
-                                        src="/images/TemplateSquareImage.jpg"
-                                        alt=""
-                                        className="h-full w-full object-cover"
-                                        loading="lazy"
-                                    />
-                                </div>
-                                <h3 className="mt-4 text-base font-bold text-slate-900">
-                                    {item.title}
-                                    <br />
-                                    {item.subtitle}
-                                </h3>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
+                </section>
+            </main>
 
             <Footer />
         </>

@@ -1,0 +1,143 @@
+{
+    "ticketHoldings": [
+        {
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "id_event": "756691d3-67f9-4fe1-9766-410784203e3b",
+            "quantity": 2,
+            "accent": "#2F8BF5"
+        },
+        {
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "id_event": "b9571033-a9bc-47d2-9899-2c01aa13af97",
+            "quantity": 1,
+            "accent": "#0F2747"
+        },
+        {
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "id_event": "a111ce28-823f-432e-8ff1-500275e0d693",
+            "quantity": 3,
+            "accent": "#F9B233"
+        },
+        {
+            "id_user": "d0484551-be2f-47c3-bcff-0f0f9230bd1a",
+            "id_event": "ea9b3292-732d-488b-8bfb-dbf936de145f",
+            "quantity": 2,
+            "accent": "#F9B233"
+        },
+        {
+            "id_user": "d0484551-be2f-47c3-bcff-0f0f9230bd1a",
+            "id_event": "a111ce28-823f-432e-8ff1-500275e0d693",
+            "quantity": 2,
+            "accent": "#7C3AED"
+        },
+        {
+            "id_user": "593f9888-1755-4f09-9322-7dc88b71f05e",
+            "id_event": "b9571033-a9bc-47d2-9899-2c01aa13af97",
+            "quantity": 2,
+            "accent": "#0F2747"
+        },
+        {
+            "id_user": "593f9888-1755-4f09-9322-7dc88b71f05e",
+            "id_event": "6dac5f33-0f05-4055-8481-b359a9d71763",
+            "quantity": 1,
+            "accent": "#7C3AED"
+        }
+    ],
+    "checkIns": {
+        "ea9b3292-732d-488b-8bfb-dbf936de145f": 0,
+        "10125b64-d4a5-4eb0-8b10-dd58fe7a09a5": 0,
+        "7d2c8a65-a3ba-4bbf-b0a1-4efa9c64aefb": 0
+    },
+    "activities": [
+        {
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "waktu": "10 menit lalu",
+            "aktivitas": "Pesanan baru",
+            "detail": "2 tiket",
+            "id_event": "10125b64-d4a5-4eb0-8b10-dd58fe7a09a5",
+            "sebagai": "Panitia",
+            "keterangan": "+ Rp30.000",
+            "tone": "positive"
+        },
+        {
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "waktu": "32 menit lalu",
+            "aktivitas": "Check-in Bagus Wirawan",
+            "detail": "",
+            "id_event": "ea9b3292-732d-488b-8bfb-dbf936de145f",
+            "sebagai": "Panitia",
+            "keterangan": "Berhasil",
+            "tone": "success"
+        },
+        {
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "waktu": "1 jam lalu",
+            "aktivitas": "Kamu membeli 2 tiket",
+            "detail": "",
+            "id_event": "756691d3-67f9-4fe1-9766-410784203e3b",
+            "sebagai": "Peserta",
+            "keterangan": "Rp70.000",
+            "tone": "neutral"
+        },
+        {
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "waktu": "Kemarin, 16.20",
+            "aktivitas": "E-tiket terkirim ke 3 email peserta",
+            "detail": "",
+            "id_event": "a111ce28-823f-432e-8ff1-500275e0d693",
+            "sebagai": "Peserta",
+            "keterangan": "Terkirim",
+            "tone": "success"
+        },
+        {
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "waktu": "Kemarin, 09.05",
+            "aktivitas": "Event dipublikasikan",
+            "detail": "",
+            "id_event": "ea9b3292-732d-488b-8bfb-dbf936de145f",
+            "sebagai": "Panitia",
+            "keterangan": "Published",
+            "tone": "success"
+        },
+        {
+            "id_user": "d0484551-be2f-47c3-bcff-0f0f9230bd1a",
+            "waktu": "15 menit lalu",
+            "aktivitas": "Pesanan baru",
+            "detail": "1 tiket",
+            "id_event": "b9571033-a9bc-47d2-9899-2c01aa13af97",
+            "sebagai": "Panitia",
+            "keterangan": "+ Rp50.000",
+            "tone": "positive"
+        },
+        {
+            "id_user": "d0484551-be2f-47c3-bcff-0f0f9230bd1a",
+            "waktu": "2 jam lalu",
+            "aktivitas": "Kamu membeli 2 tiket",
+            "detail": "",
+            "id_event": "ea9b3292-732d-488b-8bfb-dbf936de145f",
+            "sebagai": "Peserta",
+            "keterangan": "Rp20.000",
+            "tone": "neutral"
+        },
+        {
+            "id_user": "593f9888-1755-4f09-9322-7dc88b71f05e",
+            "waktu": "20 menit lalu",
+            "aktivitas": "Pesanan baru",
+            "detail": "1 tiket",
+            "id_event": "756691d3-67f9-4fe1-9766-410784203e3b",
+            "sebagai": "Panitia",
+            "keterangan": "+ Rp35.000",
+            "tone": "positive"
+        },
+        {
+            "id_user": "593f9888-1755-4f09-9322-7dc88b71f05e",
+            "waktu": "Kemarin, 14.10",
+            "aktivitas": "Kamu membeli 2 tiket",
+            "detail": "",
+            "id_event": "b9571033-a9bc-47d2-9899-2c01aa13af97",
+            "sebagai": "Peserta",
+            "keterangan": "Rp100.000",
+            "tone": "neutral"
+        }
+    ]
+}

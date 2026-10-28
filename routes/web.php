@@ -1,5 +1,29 @@
 <?php
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::inertia('/', 'HomePage')->name('home');
+
+Route::inertia('/dashboard', 'DashboardPage')->name('dashboard');
+
+Route::inertia('/events', 'ExploreEventPage')->name('events.index');
+
+Route::inertia('/login', 'LoginPage')->name('login');
+
+Route::inertia('/register', 'RegisterPage')->name('register');
+
+Route::get('/events/{event}/checkout', fn (Request $request, string $event) => Inertia::render('EventCheckoutPage', [
+    'event' => $event,
+    'quantity' => max(1, (int) $request->query('quantity', 1)),
+]))->name('events.checkout');
+
+Route::get('/events/{event}/checkout/success', fn (Request $request, string $event) => Inertia::render('PaymentSuccessPage', [
+    'event' => $event,
+    'orderId' => $request->query('order'),
+]))->name('events.success');
+
+Route::get('/events/{event}', fn (string $event) => Inertia::render('EventDetailPage', [
+    'event' => $event,
+]))->name('events.show');

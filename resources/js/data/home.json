@@ -1,0 +1,11 @@
+{
+    "filters": ["Seminar", "Workshop", "Konser", "Kompetisi", "Bazar"],
+    "categories": [
+        { "name": "Seminar", "accent": "#2F8BF5" },
+        { "name": "Workshop", "accent": "#0F2747" },
+        { "name": "Talkshow", "accent": "#12A38A" },
+        { "name": "Konser", "accent": "#7C3AED" },
+        { "name": "Kompetisi", "accent": "#3F4B5B" },
+        { "name": "Bazar", "accent": "#F9B233" }
+    ]
+}

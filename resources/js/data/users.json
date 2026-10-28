@@ -1,0 +1,26 @@
+[
+    {
+        "id": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+        "nama": "Craig Herwitz",
+        "email": "craig.herwitz@kampus.ac.id",
+        "password": "password123",
+        "created_at": "2026-08-18T09:15:00",
+        "updated_at": "2026-10-20T14:30:00"
+    },
+    {
+        "id": "d0484551-be2f-47c3-bcff-0f0f9230bd1a",
+        "nama": "Aisyah Putri",
+        "email": "aisyah.putri@kampus.ac.id",
+        "password": "password123",
+        "created_at": "2026-08-24T10:05:00",
+        "updated_at": "2026-10-18T08:45:00"
+    },
+    {
+        "id": "593f9888-1755-4f09-9322-7dc88b71f05e",
+        "nama": "Rizky Pratama",
+        "email": "rizky.pratama@kampus.ac.id",
+        "password": "password123",
+        "created_at": "2026-09-02T13:20:00",
+        "updated_at": "2026-10-21T16:10:00"
+    }
+]

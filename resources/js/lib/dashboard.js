@@ -1,0 +1,139 @@
+import dashboardData from '@/data/dashboard.json';
+import events from '@/data/events.json';
+
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+
+function startOfDay(date) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function formatDashboardTime(date) {
+    return date
+        .toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+        })
+        .replaceAll('.', ':');
+}
+
+export function getOwnedEvents(userId) {
+    return events
+        .filter((event) => event.id_user === userId)
+        .sort(
+            (first, second) =>
+                new Date(first.start_at) - new Date(second.start_at),
+        );
+}
+
+export function getTicketHoldings(userId, now = new Date()) {
+    return dashboardData.ticketHoldings
+        .filter((holding) => holding.id_user === userId)
+        .map((holding) => ({
+            ...holding,
+            event: events.find((event) => event.id === holding.id_event),
+        }))
+        .filter(
+            (holding) => holding.event && new Date(holding.event.end_at) >= now,
+        )
+        .sort(
+            (first, second) =>
+                new Date(first.event.start_at) -
+                new Date(second.event.start_at),
+        );
+}
+
+export function getActivities(userId) {
+    return dashboardData.activities
+        .filter((activity) => activity.id_user === userId)
+        .map((activity) => ({
+            ...activity,
+            event: events.find((event) => event.id === activity.id_event),
+        }))
+        .filter((activity) => activity.event);
+}
+
+export function getCheckInCount(eventId) {
+    return dashboardData.checkIns[eventId] ?? 0;
+}
+
+export function getActiveTicketCount(userId, now = new Date()) {
+    return getTicketHoldings(userId, now).reduce(
+        (total, holding) => total + holding.quantity,
+        0,
+    );
+}
+
+export function getCountdownLabel(startAt, endAt, now = new Date()) {
+    const start = new Date(startAt);
+    const end = new Date(endAt);
+    const days = Math.ceil((startOfDay(start) - startOfDay(now)) / DAY_IN_MS);
+
+    if (days > 0) {
+        return `H-${days}`;
+    }
+
+    if (days === 0 && now <= end) {
+        return 'Hari ini';
+    }
+
+    return 'Selesai';
+}
+
+export function getEventStatus(event, now = new Date()) {
+    const start = new Date(event.start_at);
+    const end = new Date(event.end_at);
+    const registrationClose = new Date(event.registration_close_at);
+
+    if (now >= start && now <= end) {
+        return { label: 'Berlangsung', tone: 'green' };
+    }
+
+    if (now > end) {
+        return { label: 'Selesai', tone: 'slate' };
+    }
+
+    if (now <= registrationClose) {
+        return { label: 'Registrasi dibuka', tone: 'blue' };
+    }
+
+    return { label: 'Registrasi ditutup', tone: 'slate' };
+}
+
+export function getCheckInLabel(event, now = new Date()) {
+    if (now < new Date(event.start_at)) {
+        return 'Belum dimulai';
+    }
+
+    return `${getCheckInCount(event.id)} / ${event.tiket_terjual} hadir`;
+}
+
+export function formatDashboardSchedule(startAt) {
+    const date = new Date(startAt);
+    const weekday = date.toLocaleDateString('id-ID', { weekday: 'short' });
+    const day = date.getDate();
+    const month = date.toLocaleDateString('id-ID', { month: 'short' });
+    const year = date.getFullYear();
+
+    return `${weekday}, ${day} ${month} ${year} · ${formatDashboardTime(date)} WITA`;
+}
+
+export function formatEventDateRange(startAt, endAt) {
+    const start = new Date(startAt);
+    const end = new Date(endAt);
+    const startMonth = start.toLocaleDateString('id-ID', { month: 'short' });
+    const endMonth = end.toLocaleDateString('id-ID', { month: 'short' });
+
+    if (start.toDateString() === end.toDateString()) {
+        return `${start.getDate()} ${startMonth} ${start.getFullYear()}`;
+    }
+
+    if (
+        start.getMonth() === end.getMonth() &&
+        start.getFullYear() === end.getFullYear()
+    ) {
+        return `${start.getDate()}–${end.getDate()} ${startMonth} ${start.getFullYear()}`;
+    }
+
+    return `${start.getDate()} ${startMonth} – ${end.getDate()} ${endMonth} ${end.getFullYear()}`;
+}

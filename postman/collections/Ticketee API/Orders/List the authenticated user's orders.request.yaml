@@ -1,0 +1,47 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/orders"
+method: GET
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200 OK", () => {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Response has data array", () => {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("data").that.is.an("array");
+      });
+
+      pm.test("Each order has required fields", () => {
+        const orders = pm.response.json().data;
+        orders.forEach(order => {
+          pm.expect(order).to.have.property("id").that.is.a("string");
+          pm.expect(order).to.have.property("id_event").that.is.a("string");
+          pm.expect(order).to.have.property("quantity").that.is.a("number");
+          pm.expect(order).to.have.property("total_harga").that.is.a("number");
+          pm.expect(order).to.have.property("status");
+          pm.expect(["pending", "paid", "cancelled"]).to.include(order.status);
+        });
+      });
+
+      pm.test("Stores first order ID for downstream requests", () => {
+        const orders = pm.response.json().data;
+        if (orders.length > 0) {
+          pm.environment.set("orderId", orders[0].id);
+        }
+      });
+settings: {}
+examples: ./.resources/List the authenticated user's orders.resources/examples
+order: 1000
