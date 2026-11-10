@@ -43,6 +43,98 @@
             "accent": "#7C3AED"
         }
     ],
+    "tickets": [
+        {
+            "kode_tiket": "TKT-7Q2M-91XA",
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "id_event": "756691d3-67f9-4fe1-9766-410784203e3b",
+            "nama_peserta": "Craig Herwitz",
+            "email_peserta": "craig.herwitz@kampus.ac.id",
+            "status_etiket": "terkirim",
+            "accent": "#2F8BF5"
+        },
+        {
+            "kode_tiket": "TKT-7Q2M-91XB",
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "id_event": "756691d3-67f9-4fe1-9766-410784203e3b",
+            "nama_peserta": "Rina Maharani",
+            "email_peserta": "rina.m@kampus.ac.id",
+            "status_etiket": "terkirim",
+            "accent": "#2F8BF5"
+        },
+        {
+            "kode_tiket": "TKT-3HV8-20KD",
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "id_event": "b9571033-a9bc-47d2-9899-2c01aa13af97",
+            "nama_peserta": "Craig Herwitz",
+            "email_peserta": "craig.herwitz@kampus.ac.id",
+            "status_etiket": "terkirim",
+            "accent": "#0F2747"
+        },
+        {
+            "kode_tiket": "TKT-9LPE-55QW",
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "id_event": "a111ce28-823f-432e-8ff1-500275e0d693",
+            "nama_peserta": "Craig Herwitz",
+            "email_peserta": "craig.herwitz@kampus.ac.id",
+            "status_etiket": "terkirim",
+            "accent": "#F9B233"
+        },
+        {
+            "kode_tiket": "TKT-9LPE-55QX",
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "id_event": "a111ce28-823f-432e-8ff1-500275e0d693",
+            "nama_peserta": "Dimas Pratama",
+            "email_peserta": "dimas.p@kampus.ac.id",
+            "status_etiket": "terkirim",
+            "accent": "#F9B233"
+        },
+        {
+            "kode_tiket": "TKT-9LPE-55QY",
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "id_event": "a111ce28-823f-432e-8ff1-500275e0d693",
+            "nama_peserta": "Ayu Lestari",
+            "email_peserta": "ayu.lestari@gmail.com",
+            "status_etiket": "belum_terkirim",
+            "accent": "#F9B233"
+        },
+        {
+            "kode_tiket": "TKT-4RZ8-12MN",
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "id_event": "10125b64-d4a5-4eb0-8b10-dd58fe7a09a5",
+            "nama_peserta": "Craig Herwitz",
+            "email_peserta": "craig.herwitz@kampus.ac.id",
+            "status_etiket": "terkirim",
+            "accent": "#12A38A"
+        },
+        {
+            "kode_tiket": "TKT-6BXD-73PL",
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "id_event": "7d2c8a65-a3ba-4bbf-b0a1-4efa9c64aefb",
+            "nama_peserta": "Craig Herwitz",
+            "email_peserta": "craig.herwitz@kampus.ac.id",
+            "status_etiket": "terkirim",
+            "accent": "#3F4B5B"
+        },
+        {
+            "kode_tiket": "TKT-2WQK-88HT",
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "id_event": "6dac5f33-0f05-4055-8481-b359a9d71763",
+            "nama_peserta": "Craig Herwitz",
+            "email_peserta": "craig.herwitz@kampus.ac.id",
+            "status_etiket": "terkirim",
+            "accent": "#7C3AED"
+        },
+        {
+            "kode_tiket": "TKT-5JNV-64RC",
+            "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+            "id_event": "ea9b3292-732d-488b-8bfb-dbf936de145f",
+            "nama_peserta": "Craig Herwitz",
+            "email_peserta": "craig.herwitz@kampus.ac.id",
+            "status_etiket": "terkirim",
+            "accent": "#F9B233"
+        }
+    ],
     "checkIns": {
         "ea9b3292-732d-488b-8bfb-dbf936de145f": 0,
         "10125b64-d4a5-4eb0-8b10-dd58fe7a09a5": 0,

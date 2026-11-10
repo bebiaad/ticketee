@@ -20,6 +20,7 @@ import {
     show as eventShow,
     success as eventSuccess,
 } from '@/routes/events';
+import { index as ticketsIndex } from '@/routes/tickets';
 
 function PageLayout({
     title = 'Pesanan berhasil',
@@ -229,12 +230,12 @@ export default function PaymentSuccessPage({ event: eventId, orderId = null }) {
                     </div>
 
                     <div className="mt-4 flex flex-col justify-center gap-3 sm:flex-row">
-                        <a
-                            href="#tiket-saya"
+                        <Link
+                            href={ticketsIndex().url}
                             className="inline-flex items-center justify-center rounded-lg bg-[#0070D6] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0063BE]"
                         >
                             Lihat tiket saya
-                        </a>
+                        </Link>
                         <Link
                             href={dashboardPage()}
                             className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"

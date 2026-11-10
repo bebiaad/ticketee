@@ -10,6 +10,8 @@ Route::inertia('/dashboard', 'DashboardPage')->name('dashboard');
 
 Route::inertia('/events', 'ExploreEventPage')->name('events.index');
 
+Route::inertia('/tiket-saya', 'TiketSayaPage')->name('tickets.index');
+
 Route::inertia('/login', 'LoginPage')->name('login');
 
 Route::inertia('/register', 'RegisterPage')->name('register');
