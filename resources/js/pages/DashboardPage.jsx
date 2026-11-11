@@ -17,6 +17,7 @@ import {
 import { getCategoryAccent } from '@/lib/event';
 import { dashboard as dashboardPage, home, login as loginPage } from '@/routes';
 import { index as eventsIndex, show as eventShow } from '@/routes/events';
+import { index as ticketsIndex } from '@/routes/tickets';
 
 const statusToneClasses = {
     green: 'bg-[#E7F6EC] text-[#146C2E]',
@@ -243,7 +244,7 @@ export default function DashboardPage() {
                 <section id="tiket-saya" className="mt-8 scroll-mt-28">
                     <DashboardSectionHeader
                         title="Tiket Saya Berikutnya"
-                        linkHref="#tiket-saya"
+                        linkHref={ticketsIndex().url}
                         linkLabel="Lihat semua"
                     />
 

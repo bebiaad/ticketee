@@ -27,7 +27,7 @@ export default function DashboardLayout({
                     onClose={() => setIsSidebarOpen(false)}
                 />
 
-                <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+                <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:pt-8 lg:pb-14">
                     <div className="mx-auto w-full max-w-[1120px]">
                         {children}
                     </div>

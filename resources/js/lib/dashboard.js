@@ -118,6 +118,58 @@ export function formatDashboardSchedule(startAt) {
     return `${weekday}, ${day} ${month} ${year} · ${formatDashboardTime(date)} WITA`;
 }
 
+export function getTickets(userId, now = new Date()) {
+    return dashboardData.tickets
+        .filter((ticket) => ticket.id_user === userId)
+        .map((ticket) => ({
+            ...ticket,
+            event: events.find((event) => event.id === ticket.id_event),
+        }))
+        .filter((ticket) => ticket.event)
+        .sort((first, second) => {
+            const firstIsUpcoming = getTicketTab(first, now) === 'upcoming';
+            const secondIsUpcoming = getTicketTab(second, now) === 'upcoming';
+
+            if (firstIsUpcoming !== secondIsUpcoming) {
+                return firstIsUpcoming ? -1 : 1;
+            }
+
+            const difference =
+                new Date(first.event.start_at) -
+                new Date(second.event.start_at);
+
+            return firstIsUpcoming ? difference : -difference;
+        });
+}
+
+export function getTicketTab(ticket, now = new Date()) {
+    return new Date(ticket.event.end_at) >= now ? 'upcoming' : 'past';
+}
+
+export function getTicketStatus(ticket, now = new Date()) {
+    const start = new Date(ticket.event.start_at);
+    const end = new Date(ticket.event.end_at);
+
+    if (now > end) {
+        return { label: 'Selesai', tone: 'slate' };
+    }
+
+    if (now >= start) {
+        return { label: 'Berlangsung', tone: 'green' };
+    }
+
+    return { label: 'Aktif', tone: 'blue' };
+}
+
+export function formatTicketSchedule(startAt) {
+    const date = new Date(startAt);
+    const day = date.getDate();
+    const month = date.toLocaleDateString('id-ID', { month: 'short' });
+    const year = date.getFullYear();
+
+    return `${day} ${month} ${year}, ${formatDashboardTime(date).replace(':', '.')}`;
+}
+
 export function formatEventDateRange(startAt, endAt) {
     const start = new Date(startAt);
     const end = new Date(endAt);
