@@ -23,11 +23,11 @@ export default function EventDetailPage({ event: eventId }) {
     const remaining = event ? getRemaining(event) : 0;
     const maxQuantity = Math.min(5, Math.max(remaining, 1));
 
-    const [quantity, setQuantity] = useState(Math.min(2, maxQuantity));
+    const [quantity, setQuantity] = useState(Math.min(1, maxQuantity));
     const [shareStatus, setShareStatus] = useState('');
 
     useEffect(() => {
-        setQuantity(Math.min(2, maxQuantity));
+        setQuantity(Math.min(1, maxQuantity));
         setShareStatus('');
     }, [eventId, maxQuantity]);
 
