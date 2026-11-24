@@ -12,6 +12,12 @@ Route::inertia('/events', 'ExploreEventPage')->name('events.index');
 
 Route::inertia('/tiket-saya', 'TiketSayaPage')->name('tickets.index');
 
+Route::get('/tiket-saya/{ticket}', fn (string $ticket) => Inertia::render('TicketDetailPage', [
+    'ticketCode' => $ticket,
+]))->name('tickets.show');
+
+Route::inertia('/pengaturan', 'SettingsPage')->name('settings');
+
 Route::inertia('/riwayat-pesanan', 'RiwayatPesananPage')->name('orders.index');
 
 Route::inertia('/event-saya', 'EventSayaPage')->name('events.mine');

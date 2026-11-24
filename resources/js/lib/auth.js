@@ -22,8 +22,44 @@ function getRegisteredUsers() {
     }
 }
 
+const PROFILE_STORAGE_KEY = 'ticketee.profile-overrides';
+
+function readProfiles() {
+    try {
+        return (
+            JSON.parse(
+                window.localStorage.getItem(PROFILE_STORAGE_KEY) ?? '{}',
+            ) ?? {}
+        );
+    } catch {
+        return {};
+    }
+}
+
 export function getAllUsers() {
-    return [...usersData, ...getRegisteredUsers()];
+    const profiles = readProfiles();
+    return [...usersData, ...getRegisteredUsers()].map((user) => ({
+        ...user,
+        ...profiles[user.id],
+    }));
+}
+
+export function updateMockAccount(userId, fields) {
+    const current = getStoredUser();
+    const account = getAllUsers().find((user) => user.id === userId);
+    if (!account || current?.id !== userId) {
+        throw new Error('Akun tidak tersedia.');
+    }
+
+    const profiles = readProfiles();
+    window.localStorage.setItem(
+        PROFILE_STORAGE_KEY,
+        JSON.stringify({
+            ...profiles,
+            [userId]: { ...profiles[userId], ...fields },
+        }),
+    );
+    return { ...account, ...fields };
 }
 
 export function findUserByEmail(email) {
@@ -104,7 +140,10 @@ export function getStoredUser() {
     }
 
     try {
-        return JSON.parse(raw);
+        const user = JSON.parse(raw);
+        return user
+            ? sanitizeUser({ ...user, ...readProfiles()[user.id] })
+            : null;
     } catch {
         return null;
     }

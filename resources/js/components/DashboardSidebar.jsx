@@ -1,3 +1,4 @@
+import { settings } from '@/routes';
 import { checkIn, create as createEvent } from '@/routes/events';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useAuth } from '@/components/AuthProvider';
@@ -183,14 +184,14 @@ function SidebarContent({ user, onNavigate, onClose }) {
             </nav>
 
             <div className="border-t border-[#E4E7EC] px-4 py-4">
-                <a
-                    href={`${dashboardPath}#pengaturan`}
+                <Link
+                    href={settings()}
                     onClick={onNavigate}
                     className="flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#344054] transition hover:bg-[#F2F4F7]"
                 >
                     <SettingsIcon className="h-5 w-5 shrink-0" />
                     Pengaturan
-                </a>
+                </Link>
                 <button
                     type="button"
                     onClick={handleLogout}

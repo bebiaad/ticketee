@@ -12,7 +12,7 @@ import {
 import { login as loginPage } from '@/routes';
 import { show as eventShow } from '@/routes/events';
 import { index as ordersIndex } from '@/routes/orders';
-import { index as ticketsIndex } from '@/routes/tickets';
+import { index as ticketsIndex, show as ticketShow } from '@/routes/tickets';
 
 const PAGE_SIZE = 6;
 
@@ -301,7 +301,14 @@ export default function TiketSayaPage() {
                                                 className="border-b border-[#EEF0F3]"
                                             >
                                                 <td className="px-4 py-3.5 text-[13px] whitespace-nowrap text-[#101828]">
-                                                    {ticket.kode_tiket}
+                                                    <Link
+                                                        href={ticketShow(
+                                                            ticket.kode_tiket,
+                                                        )}
+                                                        className="font-semibold text-blue-700 hover:underline"
+                                                    >
+                                                        {ticket.kode_tiket}
+                                                    </Link>
                                                 </td>
                                                 <td className="px-4 py-3.5">
                                                     <div className="flex items-center gap-3">

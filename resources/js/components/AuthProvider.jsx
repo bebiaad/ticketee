@@ -4,6 +4,8 @@ import {
     clearStoredUser,
     getStoredUser,
     saveStoredUser,
+    sanitizeUser,
+    updateMockAccount,
 } from '@/lib/auth';
 
 const AuthContext = createContext(null);
@@ -28,13 +30,18 @@ export function AuthProvider({ children }) {
         setUser(getStoredUser());
     }
 
+    function updateAccount(fields) {
+        const account = updateMockAccount(user?.id, fields);
+        setUser(sanitizeUser(account));
+    }
+
     function logout() {
         clearStoredUser();
         setUser(null);
     }
 
     return (
-        <AuthContext.Provider value={{ user, login, logout }}>
+        <AuthContext.Provider value={{ user, login, logout, updateAccount }}>
             {children}
         </AuthContext.Provider>
     );
