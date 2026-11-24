@@ -1,3 +1,4 @@
+import { create as createEvent } from '@/routes/events';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useAuth } from '@/components/AuthProvider';
 import {
@@ -22,7 +23,7 @@ function SidebarContent({ user, onNavigate, onClose }) {
     const { logout } = useAuth();
     const { url } = usePage();
     const dashboardPath = dashboardPage().url;
-    const createEventHref = `${home().url}#buat-event`;
+    const createEventHref = createEvent().url;
     const currentPath = url.split('?')[0].split('#')[0];
 
     function isRouteActive(href) {

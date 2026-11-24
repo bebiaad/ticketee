@@ -1,4 +1,4 @@
-import events from '@/data/events.json';
+import { getEvents } from '@/lib/organizer-events';
 import ordersData from '@/data/orders.json';
 
 const ORDERS_STORAGE_KEY = 'ticketee.orders';
@@ -149,7 +149,7 @@ export function getOrderHistory(userId) {
                 ...order,
                 id_event: eventId,
                 created_at: order.created_at ?? order.paid_at,
-                event: events.find((event) => event.id === eventId),
+                event: getEvents().find((event) => event.id === eventId),
             };
         })
         .filter((order) => order.event)

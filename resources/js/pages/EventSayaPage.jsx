@@ -10,8 +10,13 @@ import {
 } from '@/components/DashboardIcons';
 import { formatEventDateRange, getOwnedEvents } from '@/lib/dashboard';
 import { formatPrice, getCategoryAccent } from '@/lib/event';
-import { home, login as loginPage } from '@/routes';
-import { mine as eventsMine, show as eventShow } from '@/routes/events';
+import { login as loginPage } from '@/routes';
+import {
+    create as createEvent,
+    edit as editEvent,
+    mine as eventsMine,
+    show as eventShow,
+} from '@/routes/events';
 
 const eventTabs = [
     { key: 'all', label: 'Semua' },
@@ -56,9 +61,7 @@ function StatusBadge({ status }) {
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${style.className}`}
         >
             <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                    isClosed ? 'bg-white' : 'bg-current'
-                }`}
+                className={`h-1.5 w-1.5 rounded-full ${isClosed ? 'bg-white' : 'bg-current'}`}
             />
             {style.label}
         </span>
@@ -100,7 +103,7 @@ export default function EventSayaPage() {
     const loginPath = loginPage({
         query: { redirect: eventsMine().url },
     }).url;
-    const createEventPath = `${home().url}#buat-event`;
+    const createEventPath = createEvent();
 
     useEffect(() => {
         if (!user) {
@@ -405,7 +408,7 @@ export default function EventSayaPage() {
                                                             Kelola
                                                         </Link>
                                                         <Link
-                                                            href={eventShow(
+                                                            href={editEvent(
                                                                 event.id,
                                                             )}
                                                             aria-label={`Edit ${event.nama_event}`}

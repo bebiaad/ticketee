@@ -5,7 +5,7 @@ import CheckoutStepper from '@/components/CheckoutStepper';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/components/AuthProvider';
-import events from '@/data/events.json';
+import { getEvents } from '@/lib/organizer-events';
 import { downloadEventCalendar } from '@/lib/calendar';
 import { formatPrice, formatShortSchedule } from '@/lib/event';
 import {
@@ -49,7 +49,7 @@ function PageLayout({
 
 export default function PaymentSuccessPage({ event: eventId, orderId = null }) {
     const { user } = useAuth();
-    const event = events.find((item) => item.id === eventId);
+    const event = getEvents().find((item) => item.id === eventId);
     const [order, setOrder] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
     const [resendStatus, setResendStatus] = useState('');

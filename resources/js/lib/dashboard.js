@@ -1,5 +1,5 @@
 import dashboardData from '@/data/dashboard.json';
-import events from '@/data/events.json';
+import { getEvents } from '@/lib/organizer-events';
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
@@ -18,7 +18,7 @@ function formatDashboardTime(date) {
 }
 
 export function getOwnedEvents(userId) {
-    return events
+    return getEvents()
         .filter((event) => event.id_user === userId)
         .sort(
             (first, second) =>
@@ -31,7 +31,7 @@ export function getTicketHoldings(userId, now = new Date()) {
         .filter((holding) => holding.id_user === userId)
         .map((holding) => ({
             ...holding,
-            event: events.find((event) => event.id === holding.id_event),
+            event: getEvents().find((event) => event.id === holding.id_event),
         }))
         .filter(
             (holding) => holding.event && new Date(holding.event.end_at) >= now,
@@ -48,7 +48,7 @@ export function getActivities(userId) {
         .filter((activity) => activity.id_user === userId)
         .map((activity) => ({
             ...activity,
-            event: events.find((event) => event.id === activity.id_event),
+            event: getEvents().find((event) => event.id === activity.id_event),
         }))
         .filter((activity) => activity.event);
 }
@@ -123,7 +123,7 @@ export function getTickets(userId, now = new Date()) {
         .filter((ticket) => ticket.id_user === userId)
         .map((ticket) => ({
             ...ticket,
-            event: events.find((event) => event.id === ticket.id_event),
+            event: getEvents().find((event) => event.id === ticket.id_event),
         }))
         .filter((ticket) => ticket.event)
         .sort((first, second) => {
@@ -171,6 +171,10 @@ export function formatTicketSchedule(startAt) {
 }
 
 export function formatEventDateRange(startAt, endAt) {
+    if (!startAt || !endAt) {
+        return 'Jadwal belum ditentukan';
+    }
+
     const start = new Date(startAt);
     const end = new Date(endAt);
     const startMonth = start.toLocaleDateString('id-ID', { month: 'short' });

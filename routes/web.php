@@ -30,6 +30,12 @@ Route::get('/events/{event}/checkout/success', fn (Request $request, string $eve
     'orderId' => $request->query('order'),
 ]))->name('events.success');
 
+Route::inertia('/event-saya/buat', 'EventFormPage')->name('events.create');
+
+Route::get('/event-saya/{event}/edit', fn (string $event) => Inertia::render('EventFormPage', [
+    'eventId' => $event,
+]))->name('events.edit');
+
 Route::get('/events/{event}', fn (string $event) => Inertia::render('EventDetailPage', [
     'event' => $event,
 ]))->name('events.show');

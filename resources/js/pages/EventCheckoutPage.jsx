@@ -4,7 +4,7 @@ import CheckoutStepper from '@/components/CheckoutStepper';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/components/AuthProvider';
-import events from '@/data/events.json';
+import { getEvents } from '@/lib/organizer-events';
 import { formatPrice, formatShortSchedule, getRemaining } from '@/lib/event';
 import { createOrder } from '@/lib/order';
 import { getInitials } from '@/lib/user';
@@ -44,7 +44,9 @@ export default function EventCheckoutPage({
     quantity: requestedQuantity = 1,
 }) {
     const { user } = useAuth();
-    const event = events.find((item) => item.id === eventId);
+    const event = getEvents().find(
+        (item) => item.id === eventId && item.status === 'published',
+    );
     const remaining = event ? getRemaining(event) : 0;
     const maxQuantity = Math.max(1, Math.min(MAX_TICKETS, remaining));
     const parsedQuantity = Number(requestedQuantity);
@@ -207,7 +209,10 @@ export default function EventCheckoutPage({
                 ...currentTickets,
                 ...Array.from(
                     { length: clampedQuantity - currentTickets.length },
-                    () => ({ name: '', email: '' }),
+                    () => ({
+                        name: '',
+                        email: '',
+                    }),
                 ),
             ];
         });
@@ -433,11 +438,7 @@ export default function EventCheckoutPage({
                                                                 `email-${index}`
                                                             ],
                                                         ),
-                                                    )}${
-                                                        isLocked
-                                                            ? ' cursor-not-allowed'
-                                                            : ''
-                                                    }`}
+                                                    )}${isLocked ? ' cursor-not-allowed' : ''}`}
                                                 />
                                                 {fieldErrors[
                                                     `email-${index}`

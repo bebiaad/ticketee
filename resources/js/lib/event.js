@@ -1,13 +1,13 @@
-import events from '@/data/events.json';
+import { getEvents } from '@/lib/organizer-events';
 import homeData from '@/data/home.json';
 
 const accentByCategory = Object.fromEntries(
     homeData.categories.map((category) => [category.name, category.accent]),
 );
 
-export const publishedEvents = events.filter(
-    (event) => event.status === 'published',
-);
+export function getPublishedEvents() {
+    return getEvents().filter((event) => event.status === 'published');
+}
 
 export function getCategoryAccent(kategoriEvent) {
     return accentByCategory[kategoriEvent] ?? '#2F8BF5';

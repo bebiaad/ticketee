@@ -1,9 +1,10 @@
+import { create as createEvent } from '@/routes/events';
 import { Head, Link } from '@inertiajs/react';
 import EventCard from '@/components/EventCard';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
 import homeData from '@/data/home.json';
-import { publishedEvents } from '@/lib/event';
+import { getPublishedEvents } from '@/lib/event';
 import { index as eventsIndex } from '@/routes/events';
 
 const steps = [
@@ -66,12 +67,12 @@ export default function Home() {
                                 >
                                     Jelajahi Event
                                 </a>
-                                <a
-                                    href="#buat-event"
+                                <Link
+                                    href={createEvent()}
                                     className="rounded-lg border border-blue-200 bg-white px-6 py-3 text-sm font-semibold text-blue-600 transition hover:border-blue-300 hover:bg-blue-50"
                                 >
                                     Buat Event Kamu
-                                </a>
+                                </Link>
                             </div>
                         </div>
 
@@ -171,9 +172,11 @@ export default function Home() {
                     </div>
 
                     <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {publishedEvents.slice(0, 6).map((event) => (
-                            <EventCard key={event.id} event={event} />
-                        ))}
+                        {getPublishedEvents()
+                            .slice(0, 6)
+                            .map((event) => (
+                                <EventCard key={event.id} event={event} />
+                            ))}
                     </div>
                 </section>
 
@@ -234,12 +237,12 @@ export default function Home() {
                             </p>
                         </div>
 
-                        <a
-                            href="#buat-event"
+                        <Link
+                            href={createEvent()}
                             className="inline-flex shrink-0 self-start rounded-lg bg-white px-6 py-3 text-sm font-semibold text-blue-600 shadow-sm transition hover:bg-blue-50 sm:self-auto"
                         >
                             Buat Event
-                        </a>
+                        </Link>
                     </div>
                 </section>
             </main>
