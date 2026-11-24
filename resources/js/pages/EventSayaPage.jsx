@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useAuth } from '@/components/AuthProvider';
 import {
@@ -10,12 +10,13 @@ import {
 } from '@/components/DashboardIcons';
 import { formatEventDateRange, getOwnedEvents } from '@/lib/dashboard';
 import { formatPrice, getCategoryAccent } from '@/lib/event';
+import { deleteOrganizerEvent } from '@/lib/organizer-events';
 import { login as loginPage } from '@/routes';
 import {
     create as createEvent,
     edit as editEvent,
     mine as eventsMine,
-    show as eventShow,
+    manage as manageEvent,
 } from '@/routes/events';
 
 const eventTabs = [
@@ -99,6 +100,18 @@ export default function EventSayaPage() {
     const [search, setSearch] = useState('');
     const [tableSearch, setTableSearch] = useState('');
     const [activeTab, setActiveTab] = useState('all');
+    const [selectedEvent, setSelectedEvent] = useState(null);
+    const [deleteError, setDeleteError] = useState('');
+    const deleteDialog = useRef(null);
+
+    function confirmDelete() {
+        try {
+            deleteOrganizerEvent(user.id, selectedEvent.id);
+            deleteDialog.current.close();
+        } catch (error) {
+            setDeleteError(error.message);
+        }
+    }
 
     const loginPath = loginPage({
         query: { redirect: eventsMine().url },
@@ -398,7 +411,7 @@ export default function EventSayaPage() {
                                                 <td className="px-4 py-3.5">
                                                     <div className="flex items-center justify-end gap-1.5">
                                                         <Link
-                                                            href={eventShow(
+                                                            href={manageEvent(
                                                                 event.id,
                                                             )}
                                                             className={
@@ -421,10 +434,27 @@ export default function EventSayaPage() {
                                                         </Link>
                                                         <button
                                                             type="button"
-                                                            disabled
+                                                            disabled={
+                                                                event.tiket_terjual >
+                                                                0
+                                                            }
+                                                            onClick={() => {
+                                                                setSelectedEvent(
+                                                                    event,
+                                                                );
+                                                                setDeleteError(
+                                                                    '',
+                                                                );
+                                                                deleteDialog.current.showModal();
+                                                            }}
                                                             aria-label={`Hapus ${event.nama_event}`}
-                                                            title="Fitur hapus event belum tersedia"
-                                                            className="inline-flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-lg border border-[#E4E7EC] bg-[#F9FAFB] text-[#98A2B3]"
+                                                            title={
+                                                                event.tiket_terjual >
+                                                                0
+                                                                    ? 'Event dengan tiket terjual tidak dapat dihapus'
+                                                                    : 'Hapus event'
+                                                            }
+                                                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E7EC] bg-white text-red-700 disabled:cursor-not-allowed disabled:text-slate-400"
                                                         >
                                                             <TrashIcon className="h-4 w-4" />
                                                         </button>
@@ -462,6 +492,53 @@ export default function EventSayaPage() {
                         </p>
                     </div>
                 </section>
+                <dialog
+                    ref={deleteDialog}
+                    aria-labelledby="delete-event-title"
+                    onClose={() => setSelectedEvent(null)}
+                    className="m-auto w-[calc(100%-2rem)] max-w-[480px] rounded-2xl bg-white p-6 shadow-xl backdrop:bg-slate-900/45"
+                >
+                    <div className="mb-4 inline-flex rounded-full bg-red-100 p-3 text-red-700">
+                        <TrashIcon className="size-5" />
+                    </div>
+                    <h2 id="delete-event-title" className="text-lg font-bold">
+                        Hapus event ini?
+                    </h2>
+                    <p className="mt-2 text-sm text-slate-600">
+                        Event beserta poster dan pengaturannya akan dihapus
+                        permanen.
+                    </p>
+                    <div className="my-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+                        <p className="font-semibold">
+                            {selectedEvent?.nama_event}
+                        </p>
+                        <p>{selectedEvent?.organisasi}</p>
+                    </div>
+                    <p className="text-sm text-slate-600">
+                        Hanya event tanpa tiket terjual yang bisa dihapus.
+                    </p>
+                    {deleteError && (
+                        <p role="alert" className="mt-2 text-sm text-red-700">
+                            {deleteError}
+                        </p>
+                    )}
+                    <div className="mt-4 flex justify-end gap-3">
+                        <button
+                            type="button"
+                            className={secondaryButtonClass}
+                            onClick={() => deleteDialog.current.close()}
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="button"
+                            className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white"
+                            onClick={confirmDelete}
+                        >
+                            Hapus event
+                        </button>
+                    </div>
+                </dialog>
             </DashboardLayout>
         </>
     );

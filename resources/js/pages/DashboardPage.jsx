@@ -19,6 +19,7 @@ import { dashboard as dashboardPage, home, login as loginPage } from '@/routes';
 import {
     index as eventsIndex,
     mine as eventsMine,
+    manage as manageEvent,
     show as eventShow,
 } from '@/routes/events';
 import { index as ticketsIndex } from '@/routes/tickets';
@@ -370,7 +371,7 @@ export default function DashboardPage() {
                                                     </td>
                                                     <td className="px-5 py-3">
                                                         <Link
-                                                            href={eventShow(
+                                                            href={manageEvent(
                                                                 event.id,
                                                             )}
                                                             className="inline-flex rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"

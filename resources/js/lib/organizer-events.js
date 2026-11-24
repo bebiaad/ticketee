@@ -53,3 +53,20 @@ export function saveOrganizerEvent(userId, eventId, fields) {
 
     return event;
 }
+
+export function deleteOrganizerEvent(userId, eventId) {
+    const event = getEvents().find((item) => item.id === eventId);
+    if (!userId || event?.id_user !== userId || event.tiket_terjual > 0) {
+        throw new Error(
+            'Hanya event milikmu tanpa tiket terjual yang bisa dihapus.',
+        );
+    }
+
+    window.localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+            ...readChanges(),
+            [eventId]: null,
+        }),
+    );
+}

@@ -1,4 +1,4 @@
-import { create as createEvent } from '@/routes/events';
+import { checkIn, create as createEvent } from '@/routes/events';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useAuth } from '@/components/AuthProvider';
 import {
@@ -86,7 +86,7 @@ function SidebarContent({ user, onNavigate, onClose }) {
                 },
                 {
                     label: 'Check-in',
-                    href: `${dashboardPath}#event-saya`,
+                    href: checkIn().url,
                     icon: CheckInIcon,
                 },
             ],

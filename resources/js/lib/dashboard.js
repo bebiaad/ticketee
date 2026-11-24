@@ -1,3 +1,4 @@
+import { getCheckIns } from '@/lib/check-in';
 import dashboardData from '@/data/dashboard.json';
 import { getEvents } from '@/lib/organizer-events';
 
@@ -54,7 +55,10 @@ export function getActivities(userId) {
 }
 
 export function getCheckInCount(eventId) {
-    return dashboardData.checkIns[eventId] ?? 0;
+    return (
+        (dashboardData.checkIns[eventId] ?? 0) +
+        getCheckIns().filter((entry) => entry.eventId === eventId).length
+    );
 }
 
 export function getActiveTicketCount(userId, now = new Date()) {

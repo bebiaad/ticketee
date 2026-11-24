@@ -36,6 +36,14 @@ Route::get('/event-saya/{event}/edit', fn (string $event) => Inertia::render('Ev
     'eventId' => $event,
 ]))->name('events.edit');
 
+Route::get('/event-saya/{event}/kelola', fn (string $event) => Inertia::render('ManageEventPage', [
+    'eventId' => $event,
+]))->name('events.manage');
+
+Route::get('/check-in', fn (Request $request) => Inertia::render('CheckInPage', [
+    'eventId' => $request->query('event'),
+]))->name('events.check-in');
+
 Route::get('/events/{event}', fn (string $event) => Inertia::render('EventDetailPage', [
     'event' => $event,
 ]))->name('events.show');
