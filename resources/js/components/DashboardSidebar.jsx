@@ -1,3 +1,5 @@
+import { settings } from '@/routes';
+import { checkIn, create as createEvent } from '@/routes/events';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useAuth } from '@/components/AuthProvider';
 import {
@@ -14,14 +16,15 @@ import {
 } from '@/components/DashboardIcons';
 import { getInitials } from '@/lib/user';
 import { dashboard as dashboardPage, home } from '@/routes';
-import { index as eventsIndex } from '@/routes/events';
+import { index as eventsIndex, mine as eventsMine } from '@/routes/events';
+import { index as ordersIndex } from '@/routes/orders';
 import { index as ticketsIndex } from '@/routes/tickets';
 
 function SidebarContent({ user, onNavigate, onClose }) {
     const { logout } = useAuth();
     const { url } = usePage();
     const dashboardPath = dashboardPage().url;
-    const createEventHref = `${home().url}#buat-event`;
+    const createEventHref = createEvent().url;
     const currentPath = url.split('?')[0].split('#')[0];
 
     function isRouteActive(href) {
@@ -64,7 +67,7 @@ function SidebarContent({ user, onNavigate, onClose }) {
                 },
                 {
                     label: 'Riwayat Pesanan',
-                    href: `${dashboardPath}#aktivitas`,
+                    href: ordersIndex().url,
                     icon: ReceiptIcon,
                 },
             ],
@@ -74,7 +77,7 @@ function SidebarContent({ user, onNavigate, onClose }) {
             items: [
                 {
                     label: 'Event Saya',
-                    href: `${dashboardPath}#event-saya`,
+                    href: eventsMine().url,
                     icon: CalendarIcon,
                 },
                 {
@@ -84,7 +87,7 @@ function SidebarContent({ user, onNavigate, onClose }) {
                 },
                 {
                     label: 'Check-in',
-                    href: `${dashboardPath}#event-saya`,
+                    href: checkIn().url,
                     icon: CheckInIcon,
                 },
             ],
@@ -181,14 +184,14 @@ function SidebarContent({ user, onNavigate, onClose }) {
             </nav>
 
             <div className="border-t border-[#E4E7EC] px-4 py-4">
-                <a
-                    href={`${dashboardPath}#pengaturan`}
+                <Link
+                    href={settings()}
                     onClick={onNavigate}
                     className="flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#344054] transition hover:bg-[#F2F4F7]"
                 >
                     <SettingsIcon className="h-5 w-5 shrink-0" />
                     Pengaturan
-                </a>
+                </Link>
                 <button
                     type="button"
                     onClick={handleLogout}

@@ -4,7 +4,7 @@ import EventCard from '@/components/EventCard';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
 import homeData from '@/data/home.json';
-import { publishedEvents } from '@/lib/event';
+import { getPublishedEvents } from '@/lib/event';
 
 const categories = [
     'Semua',
@@ -50,7 +50,7 @@ export default function ExploreEventPage() {
         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
         const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
-        return publishedEvents
+        return getPublishedEvents()
             .filter((event) => {
                 if (category !== 'Semua' && event.kategori_event !== category) {
                     return false;

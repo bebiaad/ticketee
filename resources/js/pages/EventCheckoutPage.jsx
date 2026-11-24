@@ -4,7 +4,7 @@ import CheckoutStepper from '@/components/CheckoutStepper';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/components/AuthProvider';
-import events from '@/data/events.json';
+import { getEvents } from '@/lib/organizer-events';
 import { formatPrice, formatShortSchedule, getRemaining } from '@/lib/event';
 import { createOrder } from '@/lib/order';
 import { getInitials } from '@/lib/user';
@@ -14,6 +14,7 @@ import {
     index as eventsIndex,
     show as eventShow,
     success as eventSuccess,
+    payment as eventPayment,
 } from '@/routes/events';
 
 const MAX_TICKETS = 5;
@@ -44,7 +45,9 @@ export default function EventCheckoutPage({
     quantity: requestedQuantity = 1,
 }) {
     const { user } = useAuth();
-    const event = events.find((item) => item.id === eventId);
+    const event = getEvents().find(
+        (item) => item.id === eventId && item.status === 'published',
+    );
     const remaining = event ? getRemaining(event) : 0;
     const maxQuantity = Math.max(1, Math.min(MAX_TICKETS, remaining));
     const parsedQuantity = Number(requestedQuantity);
@@ -207,7 +210,10 @@ export default function EventCheckoutPage({
                 ...currentTickets,
                 ...Array.from(
                     { length: clampedQuantity - currentTickets.length },
-                    () => ({ name: '', email: '' }),
+                    () => ({
+                        name: '',
+                        email: '',
+                    }),
                 ),
             ];
         });
@@ -244,16 +250,21 @@ export default function EventCheckoutPage({
             return;
         }
 
-        const order = createOrder({
-            event,
-            tickets,
-            total: totalPrice,
-            method: isFree ? 'Gratis' : 'QRIS',
-        });
-
-        router.visit(
-            eventSuccess({ event: event.id }, { query: { order: order.id } }),
-        );
+        try {
+            const order = createOrder({
+                event,
+                tickets,
+                total: totalPrice,
+                method: isFree ? 'Gratis' : 'QRIS',
+                user,
+            });
+            const next = isFree ? eventSuccess : eventPayment;
+            router.visit(
+                next({ event: event.id }, { query: { order: order.id } }),
+            );
+        } catch (error) {
+            setFormMessage(error.message);
+        }
     }
 
     return (
@@ -432,11 +443,7 @@ export default function EventCheckoutPage({
                                                                 `email-${index}`
                                                             ],
                                                         ),
-                                                    )}${
-                                                        isLocked
-                                                            ? ' cursor-not-allowed'
-                                                            : ''
-                                                    }`}
+                                                    )}${isLocked ? ' cursor-not-allowed' : ''}`}
                                                 />
                                                 {fieldErrors[
                                                     `email-${index}`
