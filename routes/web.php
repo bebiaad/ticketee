@@ -31,9 +31,16 @@ Route::get('/events/{event}/checkout', fn (Request $request, string $event) => I
     'quantity' => max(1, (int) $request->query('quantity', 1)),
 ]))->name('events.checkout');
 
+Route::get('/events/{event}/checkout/payment', fn (Request $request, string $event) => Inertia::render('PaymentPage', [
+    'eventId' => $event,
+    'orderId' => $request->query('order'),
+    'dashboard' => $request->boolean('dashboard'),
+]))->name('events.payment');
+
 Route::get('/events/{event}/checkout/success', fn (Request $request, string $event) => Inertia::render('PaymentSuccessPage', [
     'event' => $event,
     'orderId' => $request->query('order'),
+    'dashboard' => $request->boolean('dashboard'),
 ]))->name('events.success');
 
 Route::inertia('/event-saya/buat', 'EventFormPage')->name('events.create');

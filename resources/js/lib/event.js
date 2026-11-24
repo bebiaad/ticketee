@@ -1,3 +1,4 @@
+import { remainingOrderQuota } from '@/lib/order';
 import { getEvents } from '@/lib/organizer-events';
 import homeData from '@/data/home.json';
 
@@ -14,7 +15,7 @@ export function getCategoryAccent(kategoriEvent) {
 }
 
 export function getRemaining(event) {
-    return event.quota_tiket - event.tiket_terjual;
+    return remainingOrderQuota(event);
 }
 
 export function getRemainingTone(remaining) {

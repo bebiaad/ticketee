@@ -1,3 +1,4 @@
+import { getIssuedTickets } from '@/lib/order';
 import { getCheckIns } from '@/lib/check-in';
 import dashboardData from '@/data/dashboard.json';
 import { getEvents } from '@/lib/organizer-events';
@@ -123,7 +124,7 @@ export function formatDashboardSchedule(startAt) {
 }
 
 export function getTickets(userId, now = new Date()) {
-    return dashboardData.tickets
+    return [...dashboardData.tickets, ...getIssuedTickets()]
         .filter((ticket) => ticket.id_user === userId)
         .map((ticket) => ({
             ...ticket,

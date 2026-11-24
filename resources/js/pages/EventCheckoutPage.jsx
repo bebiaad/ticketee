@@ -14,6 +14,7 @@ import {
     index as eventsIndex,
     show as eventShow,
     success as eventSuccess,
+    payment as eventPayment,
 } from '@/routes/events';
 
 const MAX_TICKETS = 5;
@@ -249,17 +250,21 @@ export default function EventCheckoutPage({
             return;
         }
 
-        const order = createOrder({
-            event,
-            tickets,
-            total: totalPrice,
-            method: isFree ? 'Gratis' : 'QRIS',
-            user,
-        });
-
-        router.visit(
-            eventSuccess({ event: event.id }, { query: { order: order.id } }),
-        );
+        try {
+            const order = createOrder({
+                event,
+                tickets,
+                total: totalPrice,
+                method: isFree ? 'Gratis' : 'QRIS',
+                user,
+            });
+            const next = isFree ? eventSuccess : eventPayment;
+            router.visit(
+                next({ event: event.id }, { query: { order: order.id } }),
+            );
+        } catch (error) {
+            setFormMessage(error.message);
+        }
     }
 
     return (

@@ -2,18 +2,14 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import CheckIcon from '@/components/CheckIcon';
 import CheckoutStepper from '@/components/CheckoutStepper';
+import OrganizerLayout from '@/components/OrganizerLayout';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/components/AuthProvider';
 import { getEvents } from '@/lib/organizer-events';
 import { downloadEventCalendar } from '@/lib/calendar';
 import { formatPrice, formatShortSchedule } from '@/lib/event';
-import {
-    buildDemoOrder,
-    formatPaidAt,
-    getLatestOrderForEvent,
-    getOrderById,
-} from '@/lib/order';
+import { formatPaidAt, getOrderById } from '@/lib/order';
 import { dashboard as dashboardPage, login as loginPage } from '@/routes';
 import {
     index as eventsIndex,
@@ -25,8 +21,17 @@ import { index as ticketsIndex } from '@/routes/tickets';
 function PageLayout({
     title = 'Pesanan berhasil',
     centered = false,
+    dashboard = false,
+    url,
     children,
 }) {
+    if (dashboard) {
+        return (
+            <OrganizerLayout title={title} url={url}>
+                {() => children}
+            </OrganizerLayout>
+        );
+    }
     return (
         <>
             <Head title={title} />
@@ -47,52 +52,31 @@ function PageLayout({
     );
 }
 
-export default function PaymentSuccessPage({ event: eventId, orderId = null }) {
+export default function PaymentSuccessPage({
+    event: eventId,
+    orderId = null,
+    dashboard = false,
+}) {
     const { user } = useAuth();
     const event = getEvents().find((item) => item.id === eventId);
-    const [order, setOrder] = useState(null);
-    const [isLoading, setIsLoading] = useState(true);
     const [resendStatus, setResendStatus] = useState('');
-
-    const successPath = event
-        ? eventSuccess(
-              { event: event.id },
-              orderId ? { query: { order: orderId } } : undefined,
-          ).url
-        : eventsIndex().url;
-    const loginPath = loginPage({
-        query: { redirect: successPath },
+    const successPath = eventSuccess(eventId, {
+        query: { order: orderId, dashboard: dashboard ? 1 : undefined },
     }).url;
+    const loginPath = loginPage({ query: { redirect: successPath } }).url;
+    const storedOrder = orderId ? getOrderById(orderId) : null;
+    const order =
+        user &&
+        storedOrder?.id_user === user.id &&
+        storedOrder.event_id === eventId &&
+        storedOrder.status === 'sukses' &&
+        Array.isArray(storedOrder.tickets)
+            ? storedOrder
+            : null;
 
     useEffect(() => {
-        if (!event) {
-            return;
-        }
-
-        if (!user) {
-            router.visit(loginPath);
-
-            return;
-        }
-
-        setIsLoading(true);
-
-        const storedOrder = orderId
-            ? getOrderById(orderId)
-            : getLatestOrderForEvent(event.id);
-        const validOrder =
-            storedOrder?.event_id === event.id ? storedOrder : null;
-
-        if (validOrder) {
-            setOrder(validOrder);
-        } else if (!orderId) {
-            setOrder(buildDemoOrder(event, user));
-        } else {
-            setOrder(null);
-        }
-
-        setIsLoading(false);
-    }, [event, user, orderId, loginPath]);
+        if (eventId && !user) router.visit(loginPath);
+    }, [eventId, user, loginPath]);
 
     if (!event) {
         return (
@@ -121,14 +105,6 @@ export default function PaymentSuccessPage({ event: eventId, orderId = null }) {
                 <p className="text-sm text-slate-500">
                     Mengalihkan ke halaman masuk...
                 </p>
-            </PageLayout>
-        );
-    }
-
-    if (isLoading) {
-        return (
-            <PageLayout centered>
-                <p className="text-sm text-slate-500">Memuat pesanan...</p>
             </PageLayout>
         );
     }
@@ -163,7 +139,7 @@ export default function PaymentSuccessPage({ event: eventId, orderId = null }) {
     }
 
     return (
-        <PageLayout>
+        <PageLayout dashboard={dashboard} url={successPath}>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <nav
                     className="flex items-center gap-2 text-sm"
@@ -181,7 +157,7 @@ export default function PaymentSuccessPage({ event: eventId, orderId = null }) {
                     <span className="text-slate-500">Pesanan berhasil</span>
                 </nav>
 
-                <CheckoutStepper allComplete />
+                {!dashboard && <CheckoutStepper allComplete />}
             </div>
 
             <div className="mx-auto mt-5 w-full max-w-[753px]">

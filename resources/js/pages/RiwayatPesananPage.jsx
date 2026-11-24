@@ -6,7 +6,11 @@ import { AlertIcon } from '@/components/DashboardIcons';
 import { formatPrice } from '@/lib/event';
 import { formatOrderTime, formatPaidAt, getOrderHistory } from '@/lib/order';
 import { login as loginPage } from '@/routes';
-import { checkout as eventCheckout, show as eventShow } from '@/routes/events';
+import {
+    payment as eventPayment,
+    show as eventShow,
+    success as eventSuccess,
+} from '@/routes/events';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as ticketsIndex } from '@/routes/tickets';
 
@@ -62,9 +66,9 @@ function OrderAction({ order }) {
     if (order.status === 'pending') {
         return (
             <Link
-                href={eventCheckout(
+                href={eventPayment(
                     { event: order.id_event },
-                    { query: { quantity: order.quantity } },
+                    { query: { order: order.id, dashboard: 1 } },
                 )}
                 className={primaryButtonClass}
             >
@@ -80,6 +84,19 @@ function OrderAction({ order }) {
                 className={secondaryButtonClass}
             >
                 Pesan ulang
+            </Link>
+        );
+    }
+
+    if (order.tickets?.length) {
+        return (
+            <Link
+                href={eventSuccess(order.id_event, {
+                    query: { order: order.id, dashboard: 1 },
+                })}
+                className={secondaryButtonClass}
+            >
+                Detail pembayaran
             </Link>
         );
     }
@@ -185,11 +202,12 @@ export default function RiwayatPesananPage() {
                             hangus.
                         </p>
                         <Link
-                            href={eventCheckout(
+                            href={eventPayment(
                                 { event: nextPendingOrder.id_event },
                                 {
                                     query: {
-                                        quantity: nextPendingOrder.quantity,
+                                        order: nextPendingOrder.id,
+                                        dashboard: 1,
                                     },
                                 },
                             )}

@@ -4,6 +4,7 @@ import { useAuth } from '@/components/AuthProvider';
 import DashboardLayout from '@/components/DashboardLayout';
 import home from '@/data/home.json';
 import { formatPrice } from '@/lib/event';
+import { getIssuedTickets } from '@/lib/order';
 import { getEvents, saveOrganizerEvent } from '@/lib/organizer-events';
 import { login } from '@/routes';
 import { create, edit, mine } from '@/routes/events';
@@ -161,7 +162,10 @@ function EventForm({ event, userId }) {
             price < 0 ||
             (!draft && paid && price === 0) ||
             !Number.isSafeInteger(quota) ||
-            quota < (event?.tiket_terjual ?? 0) ||
+            quota <
+                (event
+                    ? event.tiket_terjual + getIssuedTickets(event.id).length
+                    : 0) ||
             (!draft && quota === 0)
         ) {
             setError(

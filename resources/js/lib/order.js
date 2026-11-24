@@ -30,105 +30,146 @@ function generateTicketCodes(count) {
     );
 }
 
+function readStorage(storage) {
+    try {
+        const orders = JSON.parse(storage.getItem(ORDERS_STORAGE_KEY) ?? '[]');
+        return Array.isArray(orders) ? orders : [];
+    } catch {
+        return [];
+    }
+}
+
 function readOrders() {
-    if (typeof window === 'undefined') {
-        return [];
-    }
-
-    try {
-        const storedOrders = JSON.parse(
-            window.sessionStorage.getItem(ORDERS_STORAGE_KEY) ?? '[]',
-        );
-
-        return Array.isArray(storedOrders) ? storedOrders : [];
-    } catch {
-        return [];
-    }
+    if (typeof window === 'undefined') return [];
+    const orders = [
+        ...readStorage(window.sessionStorage),
+        ...readStorage(window.localStorage),
+    ];
+    return [...new Map(orders.map((order) => [order.id, order])).values()];
 }
 
-function writeOrders(orders) {
-    if (typeof window === 'undefined') {
-        return;
-    }
-
-    try {
-        window.sessionStorage.setItem(
-            ORDERS_STORAGE_KEY,
-            JSON.stringify(orders),
-        );
-    } catch {
-        // Session storage may be unavailable in private browsing modes.
-    }
-}
-
-export function createOrder({ event, tickets, total, method = 'QRIS', user }) {
-    const paidAt = new Date().toISOString();
-    const codes = generateTicketCodes(tickets.length);
-
-    const order = {
-        id: generateOrderId(paidAt),
-        id_user: user?.id ?? null,
-        event_id: event.id,
-        status: 'sukses',
-        created_at: paidAt,
-        quantity: tickets.length,
-        total,
-        paid_at: paidAt,
-        method,
-        tickets: tickets.map((ticket, index) => ({
-            name: ticket.name.trim(),
-            email: ticket.email.trim(),
-            code: codes[index],
-            status: 'E-tiket terkirim',
-        })),
-    };
-
-    const orders = readOrders();
-    orders.push(order);
-    writeOrders(orders.slice(-10));
-
-    return order;
-}
-
-export function getOrderById(orderId) {
-    return readOrders().find((order) => order.id === orderId) ?? null;
-}
-
-export function getLatestOrderForEvent(eventId) {
-    return (
-        [...readOrders()]
-            .reverse()
-            .find((order) => order.event_id === eventId) ?? null
+function writeOrder(order) {
+    const orders = readOrders().filter((item) => item.id !== order.id);
+    window.localStorage.setItem(
+        ORDERS_STORAGE_KEY,
+        JSON.stringify([...orders, order]),
     );
 }
 
-export function buildDemoOrder(event, user) {
-    const participants = [
-        {
-            name: user?.nama ?? 'Craig Herwitz',
-            email: user?.email ?? 'craig.herwitz@kampus.ac.id',
-        },
-        {
-            name: 'Dimas Pratama',
-            email: 'dimas.p@kampus.ac.id',
-        },
-    ];
-    const paidAt = new Date().toISOString();
-    const codes = generateTicketCodes(participants.length);
-
+function completeOrder(order) {
+    const codes = generateTicketCodes(order.tickets.length);
     return {
-        id: generateOrderId(paidAt),
-        event_id: event.id,
-        quantity: participants.length,
-        total: event.harga_tiket * participants.length,
-        paid_at: paidAt,
-        method: event.harga_tiket === 0 ? 'Gratis' : 'QRIS',
-        tickets: participants.map((participant, index) => ({
-            ...participant,
+        ...order,
+        status: 'sukses',
+        paid_at: new Date().toISOString(),
+        tickets: order.tickets.map((ticket, index) => ({
+            ...ticket,
             code: codes[index],
             status: 'E-tiket terkirim',
         })),
     };
+}
+
+export function createOrder({ event, tickets, total, method, user }) {
+    if (
+        !user ||
+        !tickets.length ||
+        tickets.length > remainingOrderQuota(event)
+    ) {
+        throw new Error('Jumlah tiket melebihi kuota yang tersedia.');
+    }
+    const now = new Date();
+    let id;
+    do {
+        id = generateOrderId(now);
+    } while (getOrderById(id));
+
+    const order = {
+        id,
+        id_user: user.id,
+        event_id: event.id,
+        status: 'pending',
+        created_at: now.toISOString(),
+        payment_due_at: new Date(
+            now.getTime() + 12 * 60 * 60 * 1000,
+        ).toISOString(),
+        quantity: tickets.length,
+        total,
+        method,
+        tickets: tickets.map((ticket) => ({
+            name: ticket.name.trim(),
+            email: ticket.email.trim(),
+        })),
+    };
+    const saved = total === 0 ? completeOrder(order) : order;
+    writeOrder(saved);
+    return saved;
+}
+
+export function getOrderById(orderId) {
+    const order =
+        readOrders().find((item) => item.id === orderId) ??
+        ordersData.find((item) => item.id === orderId);
+    return order
+        ? { ...order, event_id: order.event_id ?? order.id_event }
+        : null;
+}
+
+export function confirmOrder({ orderId, eventId, user }) {
+    const order = getOrderById(orderId);
+    if (
+        !user ||
+        !order ||
+        order.event_id !== eventId ||
+        order.id_user !== user.id
+    ) {
+        throw new Error('Pesanan tidak ditemukan.');
+    }
+    if (order.status === 'sukses') return order;
+    if (
+        order.status !== 'pending' ||
+        !(Date.parse(order.payment_due_at) > Date.now())
+    ) {
+        throw new Error('Batas pembayaran pesanan sudah berakhir.');
+    }
+    const event = getEvents().find((item) => item.id === eventId);
+    if (
+        event?.status !== 'published' ||
+        order.quantity > remainingOrderQuota(event)
+    ) {
+        throw new Error('Kuota tiket sudah tidak tersedia.');
+    }
+    const tickets =
+        order.tickets ??
+        Array.from({ length: order.quantity }, (_, index) => ({
+            name: index === 0 ? user.nama : `Peserta ${index + 1}`,
+            email: user.email,
+        }));
+    const completed = completeOrder({ ...order, tickets, method: 'QRIS' });
+    writeOrder(completed);
+    return completed;
+}
+
+export function getIssuedTickets(eventId) {
+    return readOrders()
+        .filter(
+            (order) =>
+                order.status === 'sukses' &&
+                (!eventId || order.event_id === eventId),
+        )
+        .flatMap((order) =>
+            (order.tickets ?? [])
+                .filter((ticket) => ticket.code)
+                .map((ticket) => ({
+                    kode_tiket: ticket.code,
+                    id_user: order.id_user,
+                    id_event: order.event_id,
+                    nama_peserta: ticket.name,
+                    email_peserta: ticket.email,
+                    status_etiket: 'terkirim',
+                    accent: '#2F8BF5',
+                })),
+        );
 }
 
 export function getOrderHistory(userId) {
@@ -141,7 +182,11 @@ export function getOrderHistory(userId) {
     );
     const demoOrders = ordersData.filter((order) => order.id_user === userId);
 
-    return [...storedOrders, ...demoOrders]
+    const storedIds = new Set(storedOrders.map((order) => order.id));
+    return [
+        ...storedOrders,
+        ...demoOrders.filter((order) => !storedIds.has(order.id)),
+    ]
         .map((order) => {
             const eventId = order.id_event ?? order.event_id;
 
@@ -181,4 +226,26 @@ export function formatPaidAt(value) {
     });
 
     return `${day} ${month} ${year}, ${time}`;
+}
+
+export function cancelOrder({ orderId, eventId, user }) {
+    const order = getOrderById(orderId);
+    if (
+        !user ||
+        order?.id_user !== user.id ||
+        order.event_id !== eventId ||
+        order.status !== 'pending'
+    ) {
+        throw new Error('Pesanan ini tidak dapat dibatalkan.');
+    }
+    writeOrder({ ...order, status: 'gagal' });
+}
+
+export function remainingOrderQuota(event) {
+    return Math.max(
+        0,
+        event.quota_tiket -
+            event.tiket_terjual -
+            getIssuedTickets(event.id).length,
+    );
 }

@@ -1,3 +1,4 @@
+import { getIssuedTickets } from '@/lib/order';
 import fixtures from '@/data/events.json';
 
 const storageKey = 'ticketee.organizer-events';
@@ -56,7 +57,12 @@ export function saveOrganizerEvent(userId, eventId, fields) {
 
 export function deleteOrganizerEvent(userId, eventId) {
     const event = getEvents().find((item) => item.id === eventId);
-    if (!userId || event?.id_user !== userId || event.tiket_terjual > 0) {
+    if (
+        !userId ||
+        event?.id_user !== userId ||
+        event.tiket_terjual > 0 ||
+        getIssuedTickets(eventId).length > 0
+    ) {
         throw new Error(
             'Hanya event milikmu tanpa tiket terjual yang bisa dihapus.',
         );

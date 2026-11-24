@@ -1,10 +1,14 @@
+import { getIssuedTickets } from '@/lib/order';
 import dashboard from '@/data/dashboard.json';
 import { getEvents } from '@/lib/organizer-events';
 
 const storageKey = 'ticketee.check-ins';
 
 export function getParticipants(eventId) {
-    return dashboard.tickets.filter((ticket) => ticket.id_event === eventId);
+    return [
+        ...dashboard.tickets.filter((ticket) => ticket.id_event === eventId),
+        ...getIssuedTickets(eventId),
+    ];
 }
 
 export function getCheckIns() {
