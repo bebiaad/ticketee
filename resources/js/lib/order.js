@@ -1,3 +1,6 @@
+import events from '@/data/events.json';
+import ordersData from '@/data/orders.json';
+
 const ORDERS_STORAGE_KEY = 'ticketee.orders';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -58,13 +61,16 @@ function writeOrders(orders) {
     }
 }
 
-export function createOrder({ event, tickets, total, method = 'QRIS' }) {
+export function createOrder({ event, tickets, total, method = 'QRIS', user }) {
     const paidAt = new Date().toISOString();
     const codes = generateTicketCodes(tickets.length);
 
     const order = {
         id: generateOrderId(paidAt),
+        id_user: user?.id ?? null,
         event_id: event.id,
+        status: 'sukses',
+        created_at: paidAt,
         quantity: tickets.length,
         total,
         paid_at: paidAt,
@@ -123,6 +129,45 @@ export function buildDemoOrder(event, user) {
             status: 'E-tiket terkirim',
         })),
     };
+}
+
+export function getOrderHistory(userId) {
+    if (!userId) {
+        return [];
+    }
+
+    const storedOrders = readOrders().filter(
+        (order) => order.id_user === userId,
+    );
+    const demoOrders = ordersData.filter((order) => order.id_user === userId);
+
+    return [...storedOrders, ...demoOrders]
+        .map((order) => {
+            const eventId = order.id_event ?? order.event_id;
+
+            return {
+                ...order,
+                id_event: eventId,
+                created_at: order.created_at ?? order.paid_at,
+                event: events.find((event) => event.id === eventId),
+            };
+        })
+        .filter((order) => order.event)
+        .sort(
+            (first, second) =>
+                new Date(second.created_at) - new Date(first.created_at),
+        );
+}
+
+export function formatOrderTime(value) {
+    if (!value) {
+        return '';
+    }
+
+    return new Date(value).toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
 }
 
 export function formatPaidAt(value) {

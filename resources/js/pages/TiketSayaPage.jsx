@@ -9,8 +9,9 @@ import {
     getTicketTab,
     getTickets,
 } from '@/lib/dashboard';
-import { dashboard as dashboardPage, login as loginPage } from '@/routes';
+import { login as loginPage } from '@/routes';
 import { show as eventShow } from '@/routes/events';
+import { index as ordersIndex } from '@/routes/orders';
 import { index as ticketsIndex } from '@/routes/tickets';
 
 const PAGE_SIZE = 6;
@@ -73,7 +74,6 @@ export default function TiketSayaPage() {
     const [statusFilter, setStatusFilter] = useState('all');
     const [page, setPage] = useState(1);
 
-    const dashboardPath = dashboardPage().url;
     const loginPath = loginPage({
         query: { redirect: ticketsIndex().url },
     }).url;
@@ -177,7 +177,7 @@ export default function TiketSayaPage() {
                     </div>
 
                     <Link
-                        href={`${dashboardPath}#aktivitas`}
+                        href={ordersIndex().url}
                         className="inline-flex h-11 shrink-0 items-center justify-center rounded-lg border border-[#D0D5DD] bg-white px-[18px] text-sm font-semibold text-[#101828] transition hover:bg-[#F9FAFB]"
                     >
                         Lihat riwayat pesanan

@@ -12,6 +12,10 @@ Route::inertia('/events', 'ExploreEventPage')->name('events.index');
 
 Route::inertia('/tiket-saya', 'TiketSayaPage')->name('tickets.index');
 
+Route::inertia('/riwayat-pesanan', 'RiwayatPesananPage')->name('orders.index');
+
+Route::inertia('/event-saya', 'EventSayaPage')->name('events.mine');
+
 Route::inertia('/login', 'LoginPage')->name('login');
 
 Route::inertia('/register', 'RegisterPage')->name('register');

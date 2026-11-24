@@ -14,7 +14,8 @@ import {
 } from '@/components/DashboardIcons';
 import { getInitials } from '@/lib/user';
 import { dashboard as dashboardPage, home } from '@/routes';
-import { index as eventsIndex } from '@/routes/events';
+import { index as eventsIndex, mine as eventsMine } from '@/routes/events';
+import { index as ordersIndex } from '@/routes/orders';
 import { index as ticketsIndex } from '@/routes/tickets';
 
 function SidebarContent({ user, onNavigate, onClose }) {
@@ -64,7 +65,7 @@ function SidebarContent({ user, onNavigate, onClose }) {
                 },
                 {
                     label: 'Riwayat Pesanan',
-                    href: `${dashboardPath}#aktivitas`,
+                    href: ordersIndex().url,
                     icon: ReceiptIcon,
                 },
             ],
@@ -74,7 +75,7 @@ function SidebarContent({ user, onNavigate, onClose }) {
             items: [
                 {
                     label: 'Event Saya',
-                    href: `${dashboardPath}#event-saya`,
+                    href: eventsMine().url,
                     icon: CalendarIcon,
                 },
                 {

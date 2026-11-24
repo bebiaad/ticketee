@@ -249,6 +249,7 @@ export default function EventCheckoutPage({
             tickets,
             total: totalPrice,
             method: isFree ? 'Gratis' : 'QRIS',
+            user,
         });
 
         router.visit(
