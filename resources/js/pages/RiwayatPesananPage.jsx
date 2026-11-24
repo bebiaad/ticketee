@@ -46,9 +46,15 @@ function StatusBadge({ status }) {
     );
 }
 
+function canPay(order, now = Date.now()) {
+    return order.status === 'pending' && Date.parse(order.payment_due_at) > now;
+}
+
 function getOrderNote(order) {
     if (order.status === 'pending') {
-        return `Batas bayar ${formatOrderTime(order.payment_due_at)}`;
+        return canPay(order)
+            ? `Batas bayar ${formatOrderTime(order.payment_due_at)}`
+            : 'Batas pembayaran berakhir';
     }
 
     if (order.status === 'gagal') {
@@ -63,7 +69,7 @@ function getOrderNote(order) {
 }
 
 function OrderAction({ order }) {
-    if (order.status === 'pending') {
+    if (canPay(order)) {
         return (
             <Link
                 href={eventPayment(
@@ -77,7 +83,7 @@ function OrderAction({ order }) {
         );
     }
 
-    if (order.status === 'gagal') {
+    if (order.status === 'gagal' || order.status === 'pending') {
         return (
             <Link
                 href={eventShow(order.id_event)}
@@ -161,7 +167,7 @@ export default function RiwayatPesananPage() {
     });
 
     const pendingOrders = orders
-        .filter((order) => order.status === 'pending')
+        .filter((order) => canPay(order))
         .sort(
             (first, second) =>
                 new Date(first.payment_due_at) -
