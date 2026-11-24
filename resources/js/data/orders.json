@@ -1,0 +1,71 @@
+[
+    {
+        "id": "ORD-2610-0419",
+        "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+        "id_event": "ea9b3292-732d-488b-8bfb-dbf936de145f",
+        "quantity": 2,
+        "total": 20000,
+        "status": "pending",
+        "created_at": "2026-10-24T09:00:00",
+        "payment_due_at": "2026-10-24T21:00:00"
+    },
+    {
+        "id": "ORD-2610-0412",
+        "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+        "id_event": "756691d3-67f9-4fe1-9766-410784203e3b",
+        "quantity": 1,
+        "total": 35000,
+        "status": "sukses",
+        "created_at": "2026-10-24T08:12:00",
+        "paid_at": "2026-10-24T08:12:00"
+    },
+    {
+        "id": "ORD-2610-0388",
+        "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+        "id_event": "a111ce28-823f-432e-8ff1-500275e0d693",
+        "quantity": 3,
+        "total": 120000,
+        "status": "sukses",
+        "created_at": "2026-10-23T16:05:00",
+        "paid_at": "2026-10-23T16:07:00"
+    },
+    {
+        "id": "ORD-2610-0301",
+        "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+        "id_event": "b9571033-a9bc-47d2-9899-2c01aa13af97",
+        "quantity": 1,
+        "total": 50000,
+        "status": "sukses",
+        "created_at": "2026-10-20T11:40:00",
+        "paid_at": "2026-10-20T11:41:00"
+    },
+    {
+        "id": "ORD-2610-0297",
+        "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+        "id_event": "b9571033-a9bc-47d2-9899-2c01aa13af97",
+        "quantity": 1,
+        "total": 50000,
+        "status": "gagal",
+        "created_at": "2026-10-20T11:22:00"
+    },
+    {
+        "id": "ORD-2609-0144",
+        "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+        "id_event": "fac2a7ce-df12-4598-a3bd-325af5beaa23",
+        "quantity": 1,
+        "total": 0,
+        "status": "sukses",
+        "created_at": "2026-10-03T14:10:00",
+        "paid_at": "2026-10-03T14:10:00"
+    },
+    {
+        "id": "ORD-2609-0102",
+        "id_user": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+        "id_event": "10125b64-d4a5-4eb0-8b10-dd58fe7a09a5",
+        "quantity": 2,
+        "total": 30000,
+        "status": "sukses",
+        "created_at": "2026-09-28T19:30:00",
+        "paid_at": "2026-09-28T19:31:00"
+    }
+]

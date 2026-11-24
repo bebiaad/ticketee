@@ -1,3 +1,4 @@
+import { create as createEvent } from '@/routes/events';
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
@@ -23,7 +24,7 @@ export default function DashboardNavbar({
     const { user, logout } = useAuth();
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
     const userMenuRef = useRef(null);
-    const createEventHref = `${home().url}#buat-event`;
+    const createEventHref = createEvent().url;
 
     useEffect(() => {
         function handleClickOutside(event) {

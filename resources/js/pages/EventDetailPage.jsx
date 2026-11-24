@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react';
 import EventCard from '@/components/EventCard';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
-import events from '@/data/events.json';
+import { getEvents } from '@/lib/organizer-events';
 import {
     formatLongDate,
     formatPrice,
     formatRegistrationClose,
     formatTimeRange,
     getRemaining,
-    publishedEvents,
+    getPublishedEvents,
 } from '@/lib/event';
 import { home } from '@/routes';
 import {
@@ -19,7 +19,9 @@ import {
 } from '@/routes/events';
 
 export default function EventDetailPage({ event: eventId }) {
-    const event = events.find((item) => item.id === eventId);
+    const event = getEvents().find(
+        (item) => item.id === eventId && item.status !== 'draft',
+    );
     const remaining = event ? getRemaining(event) : 0;
     const maxQuantity = Math.min(5, Math.max(remaining, 1));
 
@@ -59,15 +61,15 @@ export default function EventDetailPage({ event: eventId }) {
 
     const isSoldOut = remaining <= 0;
     const subtotal = event.harga_tiket * quantity;
-    const currentEventIndex = publishedEvents.findIndex(
+    const currentEventIndex = getPublishedEvents().findIndex(
         (item) => item.id === event.id,
     );
     const otherEvents = (
         currentEventIndex === -1
-            ? publishedEvents
+            ? getPublishedEvents()
             : [
-                  ...publishedEvents.slice(currentEventIndex + 1),
-                  ...publishedEvents.slice(0, currentEventIndex),
+                  ...getPublishedEvents().slice(currentEventIndex + 1),
+                  ...getPublishedEvents().slice(0, currentEventIndex),
               ]
     ).slice(0, 3);
 

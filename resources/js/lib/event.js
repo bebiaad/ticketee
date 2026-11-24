@@ -1,20 +1,21 @@
-import events from '@/data/events.json';
+import { remainingOrderQuota } from '@/lib/order';
+import { getEvents } from '@/lib/organizer-events';
 import homeData from '@/data/home.json';
 
 const accentByCategory = Object.fromEntries(
     homeData.categories.map((category) => [category.name, category.accent]),
 );
 
-export const publishedEvents = events.filter(
-    (event) => event.status === 'published',
-);
+export function getPublishedEvents() {
+    return getEvents().filter((event) => event.status === 'published');
+}
 
 export function getCategoryAccent(kategoriEvent) {
     return accentByCategory[kategoriEvent] ?? '#2F8BF5';
 }
 
 export function getRemaining(event) {
-    return event.quota_tiket - event.tiket_terjual;
+    return remainingOrderQuota(event);
 }
 
 export function getRemainingTone(remaining) {
