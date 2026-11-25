@@ -5,9 +5,18 @@ import DashboardLayout from '@/components/DashboardLayout';
 import home from '@/data/home.json';
 import { formatPrice } from '@/lib/event';
 import { getIssuedTickets } from '@/lib/order';
-import { getEvents, saveOrganizerEvent } from '@/lib/organizer-events';
+import { getEvents } from '@/lib/organizer-events';
 import { login } from '@/routes';
-import { create, edit, mine } from '@/routes/events';
+import {
+    create,
+    edit,
+    mine,
+    store,
+    update as updateRoute,
+} from '@/routes/events';
+
+const POSTER_MAX_BYTES = 2 * 1024 * 1024; // Supabase `posters` bucket limit
+const POSTER_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 const inputClass =
     'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
@@ -52,17 +61,13 @@ export default function EventFormPage({ eventId }) {
             {eventId && !event ? (
                 <p role="alert">Event ini tidak tersedia untuk akunmu.</p>
             ) : (
-                <EventForm
-                    key={event?.id ?? user.id}
-                    event={event}
-                    userId={user.id}
-                />
+                <EventForm key={event?.id ?? user.id} event={event} />
             )}
         </DashboardLayout>
     );
 }
 
-function EventForm({ event, userId }) {
+function EventForm({ event }) {
     const title = event ? 'Edit Event' : 'Buat Event';
     const [fields, setFields] = useState({
         nama_event: event?.nama_event ?? '',
@@ -79,7 +84,8 @@ function EventForm({ event, userId }) {
     });
     const [paid, setPaid] = useState(event ? event.harga_tiket > 0 : true);
     const [error, setError] = useState('');
-    const [readingPoster, setReadingPoster] = useState(false);
+    const [posterFile, setPosterFile] = useState(null);
+    const [saving, setSaving] = useState(false);
 
     function update(name, value) {
         setFields((current) => ({ ...current, [name]: value }));
@@ -103,20 +109,14 @@ function EventForm({ event, userId }) {
 
     function readPoster(file) {
         if (!file) return;
-        if (
-            !['image/png', 'image/jpeg'].includes(file.type) ||
-            file.size > 5 * 1024 * 1024
-        ) {
-            setError('Pilih poster JPG atau PNG maksimal 5 MB.');
+        if (!POSTER_TYPES.includes(file.type) || file.size > POSTER_MAX_BYTES) {
+            setError('Pilih poster JPG, PNG, atau WebP maksimal 2 MB.');
             return;
         }
         setError('');
-        setReadingPoster(true);
-        const reader = new FileReader();
-        reader.onload = () => update('img_poster', reader.result);
-        reader.onerror = () => setError('Poster tidak dapat dibaca.');
-        reader.onloadend = () => setReadingPoster(false);
-        reader.readAsDataURL(file);
+        setPosterFile(file);
+        // Local preview only; the file is uploaded to Supabase Storage on save.
+        update('img_poster', URL.createObjectURL(file));
     }
 
     function submit(e) {
@@ -124,22 +124,27 @@ function EventForm({ event, userId }) {
         const draft = e.nativeEvent.submitter?.value === 'draft';
         const price = paid ? Number(fields.harga_tiket) : 0;
         const quota = Number(fields.quota_tiket);
+        // The database needs a name, schedule and quota even for drafts.
+        const alwaysRequired = [
+            'nama_event',
+            'start_at',
+            'end_at',
+            'registration_close_at',
+        ];
+        const publishRequired = [
+            'organisasi',
+            'kategori_event',
+            'deskripsi_event',
+            'lokasi',
+        ];
         if (
-            !fields.nama_event.trim() ||
-            (!draft &&
-                [
-                    'organisasi',
-                    'kategori_event',
-                    'deskripsi_event',
-                    'lokasi',
-                    'start_at',
-                    'end_at',
-                    'registration_close_at',
-                ].some((name) => !fields[name].trim()))
+            [...alwaysRequired, ...(draft ? [] : publishRequired)].some(
+                (name) => !String(fields[name]).trim(),
+            )
         ) {
             setError(
                 draft
-                    ? 'Isi nama event.'
+                    ? 'Isi nama event dan jadwalnya (mulai, selesai, registrasi ditutup).'
                     : 'Lengkapi informasi event sebelum mempublikasikan.',
             );
             return;
@@ -162,38 +167,45 @@ function EventForm({ event, userId }) {
             price < 0 ||
             (!draft && paid && price === 0) ||
             !Number.isSafeInteger(quota) ||
+            quota < 1 ||
             quota <
                 (event
                     ? event.tiket_terjual + getIssuedTickets(event.id).length
-                    : 0) ||
-            (!draft && quota === 0)
+                    : 0)
         ) {
             setError(
-                'Periksa harga dan kuota tiket. Kuota minimal sama dengan jumlah tiket terjual.',
+                'Periksa harga dan kuota tiket. Kuota minimal 1 dan tidak kurang dari jumlah tiket terjual.',
             );
             return;
         }
 
-        try {
-            saveOrganizerEvent(userId, event?.id, {
-                ...fields,
-                nama_event: fields.nama_event.trim(),
-                img_poster:
-                    fields.img_poster || '/images/TemplateThumbnailImage.jpg',
-                harga_tiket: price,
-                quota_tiket: quota,
-                status: draft
-                    ? 'draft'
-                    : event?.status === 'closed'
-                      ? 'closed'
-                      : 'published',
-            });
-            router.visit(mine());
-        } catch {
-            setError(
-                'Event tidak dapat disimpan. Periksa ruang penyimpanan browser.',
-            );
-        }
+        const payload = {
+            intent: draft ? 'draft' : 'publish',
+            nama_event: fields.nama_event.trim(),
+            organisasi: fields.organisasi,
+            kategori_event: fields.kategori_event,
+            deskripsi_event: fields.deskripsi_event,
+            lokasi: fields.lokasi,
+            start_at: fields.start_at,
+            end_at: fields.end_at,
+            registration_close_at: fields.registration_close_at,
+            harga_tiket: price,
+            quota_tiket: quota,
+            ...(posterFile ? { poster: posterFile } : {}),
+            // PHP only reads multipart bodies on POST, so updates spoof PUT.
+            ...(event ? { _method: 'put' } : {}),
+        };
+
+        router.post(event ? updateRoute(event.id).url : store().url, payload, {
+            forceFormData: true,
+            onStart: () => setSaving(true),
+            onFinish: () => setSaving(false),
+            onError: (errors) =>
+                setError(
+                    Object.values(errors)[0] ??
+                        'Event tidak dapat disimpan. Coba lagi.',
+                ),
+        });
     }
 
     return (
@@ -266,7 +278,7 @@ function EventForm({ event, userId }) {
                     </Section>
                     <Section
                         title="Poster"
-                        description="JPG atau PNG, rasio 4:5, maksimal 5 MB."
+                        description="JPG, PNG, atau WebP, rasio 4:5, maksimal 2 MB."
                     >
                         <label
                             className="block rounded-lg border-2 border-dashed border-blue-200 bg-blue-50 p-6 text-center text-sm"
@@ -287,7 +299,7 @@ function EventForm({ event, userId }) {
                             <input
                                 className="max-w-full"
                                 type="file"
-                                accept="image/png,image/jpeg"
+                                accept="image/png,image/jpeg,image/webp"
                                 onChange={(e) => readPoster(e.target.files[0])}
                             />
                         </label>
@@ -379,18 +391,20 @@ function EventForm({ event, userId }) {
                             </p>
                         )}
                         <button
-                            className={primaryClass}
-                            disabled={readingPoster}
+                            className={primaryClass + ' disabled:opacity-60'}
+                            disabled={saving}
                             type="submit"
                         >
-                            {event?.status === 'published'
-                                ? 'Simpan Perubahan'
-                                : 'Publikasikan Event'}
+                            {saving
+                                ? 'Menyimpan...'
+                                : event?.status === 'published'
+                                  ? 'Simpan Perubahan'
+                                  : 'Publikasikan Event'}
                         </button>
                         {(!event || event.status === 'draft') && (
                             <button
                                 className={inputClass}
-                                disabled={readingPoster}
+                                disabled={saving}
                                 type="submit"
                                 value="draft"
                             >

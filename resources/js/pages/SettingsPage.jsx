@@ -1,12 +1,13 @@
+import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import OrganizerLayout, {
     organizerPanel,
     organizerPrimary,
 } from '@/components/OrganizerLayout';
-import { findUserByCredentials, findUserByEmail } from '@/lib/auth';
 import { getInitials } from '@/lib/user';
 import { settings } from '@/routes';
+import { update as updatePasswordRoute } from '@/routes/settings/password';
 
 const inputClass =
     'block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
@@ -43,21 +44,24 @@ function AccountSettings({ user }) {
     const { updateAccount } = useAuth();
     const [notice, setNotice] = useState(null);
     const [photo, setPhoto] = useState(user.avatar ?? '');
-    const [loadingPhoto, setLoadingPhoto] = useState(false);
+    const [photoFile, setPhotoFile] = useState(null);
+    const [savingProfile, setSavingProfile] = useState(false);
 
-    function save(section, fields, message) {
-        try {
-            updateAccount(fields);
-            setNotice({ section, message });
-            return true;
-        } catch {
-            setNotice({
-                section,
-                message: 'Perubahan tidak dapat disimpan di browser.',
-                error: true,
-            });
-            return false;
-        }
+    function showErrors(section, errors) {
+        setNotice({
+            section,
+            message:
+                Object.values(errors)[0] ?? 'Perubahan tidak dapat disimpan.',
+            error: true,
+        });
+    }
+
+    function save(section, fields, message, options = {}) {
+        updateAccount(fields, {
+            onSuccess: () => setNotice({ section, message }),
+            onError: (errors) => showErrors(section, errors),
+            ...options,
+        });
     }
 
     function feedback(section) {
@@ -80,17 +84,30 @@ function AccountSettings({ user }) {
         e.preventDefault();
         const fields = new FormData(e.currentTarget);
         const nama = fields.get('nama').trim();
-        const email = fields.get('email').trim().toLowerCase();
-        const existing = findUserByEmail(email);
-        if (!nama || !email || (existing && existing.id !== user.id)) {
+        if (!nama) {
             setNotice({
                 section: 'profile',
-                message: 'Isi nama dan gunakan email yang tersedia.',
+                message: 'Nama lengkap wajib diisi.',
                 error: true,
             });
             return;
         }
-        save('profile', { nama, email, avatar: photo }, 'Profil tersimpan.');
+        save(
+            'profile',
+            { nama, ...(photoFile ? { avatar: photoFile } : {}) },
+            'Profil tersimpan.',
+            {
+                onStart: () => setSavingProfile(true),
+                onFinish: () => setSavingProfile(false),
+                onSuccess: () => {
+                    setPhotoFile(null);
+                    setNotice({
+                        section: 'profile',
+                        message: 'Profil tersimpan.',
+                    });
+                },
+            },
+        );
     }
 
     function changePassword(e) {
@@ -99,8 +116,6 @@ function AccountSettings({ user }) {
         const fields = new FormData(form);
         const password = fields.get('newPassword');
         if (
-            findUserByCredentials(user.email, fields.get('currentPassword'))
-                ?.id !== user.id ||
             !/[a-z]/i.test(password) ||
             !/\d/.test(password) ||
             password.length < 8 ||
@@ -109,13 +124,30 @@ function AccountSettings({ user }) {
             setNotice({
                 section: 'password',
                 message:
-                    'Periksa password saat ini dan pastikan password baru cocok, minimal 8 karakter dengan huruf dan angka.',
+                    'Pastikan password baru cocok, minimal 8 karakter dengan huruf dan angka.',
                 error: true,
             });
             return;
         }
-        if (save('password', { password }, 'Password diperbarui.'))
-            form.reset();
+        router.put(
+            updatePasswordRoute().url,
+            {
+                current_password: fields.get('currentPassword'),
+                password,
+                password_confirmation: fields.get('confirmPassword'),
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    form.reset();
+                    setNotice({
+                        section: 'password',
+                        message: 'Password diperbarui.',
+                    });
+                },
+                onError: (errors) => showErrors('password', errors),
+            },
+        );
     }
 
     function choosePhoto(file) {
@@ -131,17 +163,9 @@ function AccountSettings({ user }) {
             });
             return;
         }
-        const reader = new FileReader();
-        setLoadingPhoto(true);
-        reader.onload = () => setPhoto(reader.result);
-        reader.onerror = () =>
-            setNotice({
-                section: 'profile',
-                message: 'Foto tidak dapat dibaca.',
-                error: true,
-            });
-        reader.onloadend = () => setLoadingPhoto(false);
-        reader.readAsDataURL(file);
+        // Local preview; the file is uploaded to Supabase Storage on save.
+        setPhotoFile(file);
+        setPhoto(URL.createObjectURL(file));
     }
 
     return (
@@ -193,15 +217,18 @@ function AccountSettings({ user }) {
                     <label className="space-y-1 text-sm">
                         Email
                         <input
-                            className={inputClass}
                             name="email"
                             type="email"
                             autoComplete="email"
                             defaultValue={user.email}
-                            required
+                            readOnly
+                            className={
+                                inputClass + ' bg-slate-50 text-slate-500'
+                            }
                         />
                         <span className="text-xs text-slate-600">
-                            E-tiket dan info pesanan dikirim ke email ini.
+                            E-tiket dan info pesanan dikirim ke email ini. Email
+                            belum bisa diubah.
                         </span>
                     </label>
                 </div>
@@ -210,7 +237,7 @@ function AccountSettings({ user }) {
                     <button
                         className={organizerPrimary}
                         type="submit"
-                        disabled={loadingPhoto}
+                        disabled={savingProfile}
                     >
                         Simpan profil
                     </button>

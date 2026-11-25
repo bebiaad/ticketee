@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'supabase' => [
+        'url' => env('SUPABASE_URL'),
+        'anon_key' => env('SUPABASE_ANON_KEY'),
+        // Public bucket for event posters and profile photos (files live under "{userId}/...").
+        'storage_bucket' => env('SUPABASE_STORAGE_BUCKET', 'posters'),
+    ],
+
 ];

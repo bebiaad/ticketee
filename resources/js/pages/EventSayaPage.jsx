@@ -10,10 +10,11 @@ import {
 } from '@/components/DashboardIcons';
 import { formatEventDateRange, getOwnedEvents } from '@/lib/dashboard';
 import { formatPrice, getCategoryAccent } from '@/lib/event';
-import { deleteOrganizerEvent } from '@/lib/organizer-events';
+import { getIssuedTickets } from '@/lib/order';
 import { login as loginPage } from '@/routes';
 import {
     create as createEvent,
+    destroy as destroyEvent,
     edit as editEvent,
     mine as eventsMine,
     manage as manageEvent,
@@ -105,12 +106,20 @@ export default function EventSayaPage() {
     const deleteDialog = useRef(null);
 
     function confirmDelete() {
-        try {
-            deleteOrganizerEvent(user.id, selectedEvent.id);
-            deleteDialog.current.close();
-        } catch (error) {
-            setDeleteError(error.message);
+        if (getIssuedTickets(selectedEvent.id).length > 0) {
+            setDeleteError(
+                'Hanya event milikmu tanpa tiket terjual yang bisa dihapus.',
+            );
+            return;
         }
+        router.delete(destroyEvent(selectedEvent.id).url, {
+            preserveScroll: true,
+            onSuccess: () => deleteDialog.current.close(),
+            onError: (errors) =>
+                setDeleteError(
+                    Object.values(errors)[0] ?? 'Event gagal dihapus.',
+                ),
+        });
     }
 
     const loginPath = loginPage({

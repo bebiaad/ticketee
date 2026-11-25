@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Event;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -39,7 +40,17 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $request->user()?->toFrontend(),
+            ],
+            // Published/closed events plus the viewer's own drafts, from Supabase.
+            // Read by getEvents() in resources/js/lib/organizer-events.js.
+            'events' => fn () => Event::query()
+                ->visibleTo($request->user()?->getAuthIdentifier())
+                ->orderBy('start_at')
+                ->get()
+                ->map(fn (Event $event) => $event->toFrontend()),
+            'flash' => [
+                'status' => fn () => $request->session()->get('status'),
             ],
         ];
     }

@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Services\SupabaseAuth;
+use App\Services\SupabaseSession;
+use App\Services\SupabaseStorage;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +18,22 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(SupabaseAuth::class, fn () => new SupabaseAuth(
+            config('services.supabase.url'),
+            config('services.supabase.anon_key'),
+        ));
+
+        $this->app->bind(SupabaseSession::class, fn ($app) => new SupabaseSession(
+            $app['session.store'],
+            $app->make(SupabaseAuth::class),
+        ));
+
+        $this->app->bind(SupabaseStorage::class, fn ($app) => new SupabaseStorage(
+            config('services.supabase.url'),
+            config('services.supabase.anon_key'),
+            config('services.supabase.storage_bucket'),
+            $app->make(SupabaseSession::class),
+        ));
     }
 
     /**
