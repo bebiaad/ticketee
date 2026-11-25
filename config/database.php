@@ -95,8 +95,8 @@ return [
             'charset'        => 'utf8',
             'prefix'         => '',
             'prefix_indexes' => true,
-            'search_path'    => 'laravel',
-            'sslmode'        => 'prefer',
+            'search_path'    => 'public',
+            'sslmode'        => env('DB_SSLMODE', 'prefer'),
         ],
 
         'sqlsrv'  => [
