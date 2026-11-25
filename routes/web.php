@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\EventController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -22,9 +25,27 @@ Route::inertia('/riwayat-pesanan', 'RiwayatPesananPage')->name('orders.index');
 
 Route::inertia('/event-saya', 'EventSayaPage')->name('events.mine');
 
-Route::inertia('/login', 'LoginPage')->name('login');
+Route::middleware('guest')->group(function () {
+    Route::inertia('/login', 'LoginPage')->name('login');
+    Route::inertia('/register', 'RegisterPage')->name('register');
 
-Route::inertia('/register', 'RegisterPage')->name('register');
+    Route::middleware('throttle:10,1')->group(function () {
+        Route::post('/login', [AuthController::class, 'login'])->name('login.store');
+        Route::post('/register', [AuthController::class, 'register'])->name('register.store');
+    });
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::patch('/pengaturan/profil', [ProfileController::class, 'update'])->name('settings.profile.update');
+    Route::put('/pengaturan/password', [ProfileController::class, 'updatePassword'])
+        ->middleware('throttle:6,1')
+        ->name('settings.password.update');
+
+    Route::post('/event-saya', [EventController::class, 'store'])->name('events.store');
+    Route::put('/event-saya/{event}', [EventController::class, 'update'])->whereUuid('event')->name('events.update');
+    Route::delete('/event-saya/{event}', [EventController::class, 'destroy'])->whereUuid('event')->name('events.destroy');
+});
 
 Route::get('/events/{event}/checkout', fn (Request $request, string $event) => Inertia::render('EventCheckoutPage', [
     'event' => $event,

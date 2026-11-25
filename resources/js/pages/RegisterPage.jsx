@@ -1,14 +1,10 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AuthLayout from '@/components/AuthLayout';
-import { useAuth } from '@/components/AuthProvider';
 import EyeIcon from '@/components/EyeIcon';
-import {
-    findUserByEmail,
-    getSafeRedirectTarget,
-    registerUser,
-} from '@/lib/auth';
-import { home, login as loginPage } from '@/routes';
+import { getSafeRedirectTarget } from '@/lib/auth';
+import { login as loginPage } from '@/routes';
+import { store as registerStore } from '@/routes/register';
 
 const inputBaseClass =
     'mt-1.5 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:ring-2 focus:outline-none';
@@ -44,7 +40,6 @@ function getPasswordStrength(password) {
 }
 
 export default function RegisterPage() {
-    const { login } = useAuth();
     const { url } = usePage();
     const redirectTarget = getSafeRedirectTarget(url);
     const loginHref = redirectTarget
@@ -61,6 +56,7 @@ export default function RegisterPage() {
     const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] =
         useState(false);
     const [errors, setErrors] = useState({});
+    const [processing, setProcessing] = useState(false);
 
     const passwordStrength = getPasswordStrength(form.password);
 
@@ -84,8 +80,6 @@ export default function RegisterPage() {
             nextErrors.email = 'Email wajib diisi.';
         } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
             nextErrors.email = 'Format email tidak valid.';
-        } else if (findUserByEmail(trimmedEmail)) {
-            nextErrors.email = 'Email sudah terdaftar. Coba masuk.';
         }
 
         if (form.password.length < 8) {
@@ -106,14 +100,25 @@ export default function RegisterPage() {
             return;
         }
 
-        const user = registerUser({
-            nama: trimmedName,
-            email: trimmedEmail,
-            password: form.password,
-        });
-
-        login(user, true);
-        router.visit(redirectTarget ?? home());
+        router.post(
+            registerStore().url,
+            {
+                nama: trimmedName,
+                email: trimmedEmail,
+                password: form.password,
+                password_confirmation: form.confirmPassword,
+                redirect: redirectTarget ?? '',
+            },
+            {
+                onStart: () => setProcessing(true),
+                onFinish: () => setProcessing(false),
+                onError: (serverErrors) =>
+                    setErrors({
+                        ...serverErrors,
+                        confirmPassword: serverErrors.password_confirmation,
+                    }),
+            },
+        );
     }
 
     return (
@@ -354,9 +359,10 @@ export default function RegisterPage() {
 
                     <button
                         type="submit"
-                        className="w-full rounded-lg bg-[#0070D6] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0063BE] focus:ring-2 focus:ring-[#0070D6]/30 focus:ring-offset-2 focus:outline-none"
+                        disabled={processing}
+                        className="w-full rounded-lg bg-[#0070D6] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0063BE] focus:ring-2 focus:ring-[#0070D6]/30 focus:ring-offset-2 focus:outline-none disabled:opacity-60"
                     >
-                        Daftar
+                        {processing ? 'Memproses...' : 'Daftar'}
                     </button>
                 </form>
 

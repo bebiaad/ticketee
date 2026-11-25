@@ -1,5 +1,5 @@
 import { create as createEvent } from '@/routes/events';
-import { Link, router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import {
@@ -12,7 +12,7 @@ import {
     SearchIcon,
 } from '@/components/DashboardIcons';
 import { getInitials } from '@/lib/user';
-import { dashboard as dashboardPage, home } from '@/routes';
+import { dashboard as dashboardPage } from '@/routes';
 import { index as eventsIndex } from '@/routes/events';
 
 export default function DashboardNavbar({
@@ -43,9 +43,8 @@ export default function DashboardNavbar({
     }, []);
 
     function handleLogout() {
-        logout();
         setIsUserMenuOpen(false);
-        router.visit(home());
+        logout();
     }
 
     return (

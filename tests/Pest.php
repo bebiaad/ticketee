@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Profile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /*
@@ -44,7 +46,57 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+const SUPABASE_TEST_URL = 'https://test-project.supabase.co';
+const USER_ID = '11111111-2222-3333-4444-555555555555';
+
+/** Point the app at a fake Supabase project and block real HTTP calls. */
+function fakeSupabaseConfig(): void
 {
-    // ..
+    config([
+        'services.supabase.url' => SUPABASE_TEST_URL,
+        'services.supabase.anon_key' => 'test-anon-key',
+        'services.supabase.storage_bucket' => 'posters',
+    ]);
+    Http::preventStrayRequests();
+}
+
+function supabaseUser(array $overrides = []): array
+{
+    return [
+        'id' => USER_ID,
+        'email' => 'aisyah@kampus.ac.id',
+        'user_metadata' => ['nama' => 'Aisyah Putri'],
+        'identities' => [['id' => 'identity']],
+        ...$overrides,
+    ];
+}
+
+/** Supabase's token response (what signIn / signUp / refresh return). */
+function supabaseSession(array $overrides = []): array
+{
+    return [
+        'access_token' => 'user-jwt',
+        'refresh_token' => 'refresh-token',
+        'expires_at' => time() + 3600,
+        'user' => supabaseUser(),
+        ...$overrides,
+    ];
+}
+
+function makeProfile(array $data = ['nama' => 'Aisyah Putri'], string $id = USER_ID): Profile
+{
+    $email = $id === USER_ID ? 'aisyah@kampus.ac.id' : "{$id}@kampus.ac.id";
+
+    return Profile::create(['id' => $id, 'email' => $email, 'data' => $data]);
+}
+
+/** Log in as a profile with Supabase tokens in the session (needed for uploads). */
+function actingAsSupabaseUser(Profile $profile, array $tokens = []): TestCase
+{
+    return test()->actingAs($profile)->withSession(['supabase' => [
+        'access_token' => 'user-jwt',
+        'refresh_token' => 'refresh-token',
+        'expires_at' => time() + 3600,
+        ...$tokens,
+    ]]);
 }

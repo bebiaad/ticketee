@@ -1,37 +1,36 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AuthLayout from '@/components/AuthLayout';
-import { useAuth } from '@/components/AuthProvider';
 import EyeIcon from '@/components/EyeIcon';
-import { findUserByCredentials, getSafeRedirectTarget } from '@/lib/auth';
-import { home, register as registerPage } from '@/routes';
+import { getSafeRedirectTarget } from '@/lib/auth';
+import { register as registerPage } from '@/routes';
+import { store as loginStore } from '@/routes/login';
 
 export default function LoginPage() {
-    const { login } = useAuth();
-    const { url } = usePage();
+    const { url, props } = usePage();
     const redirectTarget = getSafeRedirectTarget(url);
     const registerHref = redirectTarget
         ? registerPage({ query: { redirect: redirectTarget } }).url
         : registerPage().url;
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [remember, setRemember] = useState(false);
+    const form = useForm({
+        email: '',
+        password: '',
+        redirect: redirectTarget ?? '',
+    });
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
-    const [error, setError] = useState('');
+    const error = form.errors.email || form.errors.password;
+    const status = props.flash?.status;
+
+    function setField(field, value) {
+        form.setData(field, value);
+        form.clearErrors();
+    }
 
     function handleSubmit(event) {
         event.preventDefault();
-        setError('');
-
-        const user = findUserByCredentials(email, password);
-
-        if (!user) {
-            setError('Email atau password salah. Periksa kembali data kamu.');
-            return;
-        }
-
-        login(user, remember);
-        router.visit(redirectTarget ?? home());
+        form.post(loginStore().url, {
+            onFinish: () => form.reset('password'),
+        });
     }
 
     return (
@@ -58,11 +57,10 @@ export default function LoginPage() {
                         <input
                             id="email"
                             type="email"
-                            value={email}
-                            onChange={(event) => {
-                                setEmail(event.target.value);
-                                setError('');
-                            }}
+                            value={form.data.email}
+                            onChange={(event) =>
+                                setField('email', event.target.value)
+                            }
                             placeholder="nama@kampus.ac.id"
                             autoComplete="email"
                             autoFocus
@@ -91,11 +89,10 @@ export default function LoginPage() {
                             <input
                                 id="password"
                                 type={isPasswordVisible ? 'text' : 'password'}
-                                value={password}
-                                onChange={(event) => {
-                                    setPassword(event.target.value);
-                                    setError('');
-                                }}
+                                value={form.data.password}
+                                onChange={(event) =>
+                                    setField('password', event.target.value)
+                                }
                                 placeholder="Masukkan password"
                                 autoComplete="current-password"
                                 required
@@ -120,17 +117,14 @@ export default function LoginPage() {
                         </div>
                     </div>
 
-                    <label className="flex items-center gap-2 text-sm text-slate-500">
-                        <input
-                            type="checkbox"
-                            checked={remember}
-                            onChange={(event) =>
-                                setRemember(event.target.checked)
-                            }
-                            className="h-4 w-4 rounded border-slate-300 accent-[#0070D6]"
-                        />
-                        Ingat saya di perangkat ini
-                    </label>
+                    {status && !error && (
+                        <p
+                            role="status"
+                            className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700"
+                        >
+                            {status}
+                        </p>
+                    )}
 
                     {error && (
                         <p
@@ -143,9 +137,10 @@ export default function LoginPage() {
 
                     <button
                         type="submit"
-                        className="w-full rounded-lg bg-[#0070D6] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0063BE] focus:ring-2 focus:ring-[#0070D6]/30 focus:ring-offset-2 focus:outline-none"
+                        disabled={form.processing}
+                        className="w-full rounded-lg bg-[#0070D6] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0063BE] focus:ring-2 focus:ring-[#0070D6]/30 focus:ring-offset-2 focus:outline-none disabled:opacity-60"
                     >
-                        Masuk
+                        {form.processing ? 'Memproses...' : 'Masuk'}
                     </button>
                 </form>
 

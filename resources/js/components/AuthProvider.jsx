@@ -1,58 +1,32 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import {
-    AUTH_STORAGE_KEY,
-    clearStoredUser,
-    getStoredUser,
-    saveStoredUser,
-    sanitizeUser,
-    updateMockAccount,
-} from '@/lib/auth';
+import { router, usePage } from '@inertiajs/react';
+import { logout as logoutRoute } from '@/routes';
+import { update as updateProfileRoute } from '@/routes/settings/profile';
 
-const AuthContext = createContext(null);
-
-export function AuthProvider({ children }) {
-    const [user, setUser] = useState(() => getStoredUser());
-
-    useEffect(() => {
-        function handleStorageChange(event) {
-            if (event.key === AUTH_STORAGE_KEY) {
-                setUser(getStoredUser());
-            }
-        }
-
-        window.addEventListener('storage', handleStorageChange);
-
-        return () => window.removeEventListener('storage', handleStorageChange);
-    }, []);
-
-    function login(nextUser, remember = true) {
-        saveStoredUser(nextUser, remember);
-        setUser(getStoredUser());
-    }
-
-    function updateAccount(fields) {
-        const account = updateMockAccount(user?.id, fields);
-        setUser(sanitizeUser(account));
-    }
+// The logged-in user comes from the Laravel session (Supabase Auth account),
+// shared to every page as the `auth.user` Inertia prop.
+export function useAuth() {
+    const { props } = usePage();
+    const user = props.auth?.user ?? null;
 
     function logout() {
-        clearStoredUser();
-        setUser(null);
+        router.post(logoutRoute().url);
     }
 
-    return (
-        <AuthContext.Provider value={{ user, login, logout, updateAccount }}>
-            {children}
-        </AuthContext.Provider>
-    );
-}
+    function updateAccount(fields, options = {}) {
+        const url = updateProfileRoute().url;
+        const visitOptions = { preserveScroll: true, ...options };
 
-export function useAuth() {
-    const auth = useContext(AuthContext);
-
-    if (auth === null) {
-        throw new Error('useAuth harus dipakai di dalam AuthProvider.');
+        // PHP only reads multipart (file) bodies on POST, so spoof PATCH.
+        if (Object.values(fields).some((value) => value instanceof File)) {
+            router.post(
+                url,
+                { ...fields, _method: 'patch' },
+                { ...visitOptions, forceFormData: true },
+            );
+        } else {
+            router.patch(url, fields, visitOptions);
+        }
     }
 
-    return auth;
+    return { user, logout, updateAccount };
 }

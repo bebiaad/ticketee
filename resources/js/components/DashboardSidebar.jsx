@@ -1,6 +1,6 @@
 import { settings } from '@/routes';
 import { checkIn, create as createEvent } from '@/routes/events';
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useAuth } from '@/components/AuthProvider';
 import {
     CalendarIcon,
@@ -15,7 +15,7 @@ import {
     TicketIcon,
 } from '@/components/DashboardIcons';
 import { getInitials } from '@/lib/user';
-import { dashboard as dashboardPage, home } from '@/routes';
+import { dashboard as dashboardPage } from '@/routes';
 import { index as eventsIndex, mine as eventsMine } from '@/routes/events';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as ticketsIndex } from '@/routes/tickets';
@@ -96,7 +96,6 @@ function SidebarContent({ user, onNavigate, onClose }) {
 
     function handleLogout() {
         logout();
-        router.visit(home());
     }
 
     return (
