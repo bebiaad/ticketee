@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="26.443348mm"
+   height="26.443348mm"
+   viewBox="0 0 26.443348 26.443348"
+   version="1.1"
+   id="svg1"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1">
+    <linearGradient
+       id="linearGradient22">
+      <stop
+         style="stop-color:#0088ff;stop-opacity:1;"
+         offset="0"
+         id="stop22" />
+      <stop
+         style="stop-color:#0062bb;stop-opacity:1;"
+         offset="1"
+         id="stop23" />
+    </linearGradient>
+    <linearGradient
+       xlink:href="#linearGradient22"
+       id="linearGradient29"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(77.985938)"
+       x1="48.405052"
+       y1="3.2333946"
+       x2="48.405052"
+       y2="29.676743" />
+  </defs>
+  <g
+     id="layer1"
+     transform="translate(-113.16931,-3.2333943)">
+    <g
+       id="g29">
+      <path
+         id="path27"
+         style="fill:url(#linearGradient29);fill-opacity:1;stroke-width:0.462282;stroke-linejoin:bevel"
+         d="m 117.12515,3.2333944 c -2.19168,0 -3.95583,1.7646668 -3.95583,3.9563476 v 9.128125 2.353345 a 2.4164112,2.4164112 0 0 1 2.36265,1.912028 h 4.17132 v 1.00769 h -4.17081 a 2.4164112,2.4164112 0 0 1 -2.36316,1.913062 v 2.216919 3.955831 h 3.95583 18.53117 3.95635 v -3.955831 -2.216919 a 2.4164112,2.4164112 0 0 1 -0.002,0 2.4164112,2.4164112 0 0 1 -2.36317,-1.913062 h -4.15685 v -1.00769 h 4.15685 a 2.4164112,2.4164112 0 0 1 2.36317,-1.912028 2.4164112,2.4164112 0 0 1 0.002,0 V 16.317867 7.189742 c 0,-2.1916808 -1.76467,-3.9563476 -3.95635,-3.9563476 z m 2.92489,17.3498456 h 4.00027 v 1.00769 h -4.00027 z m 4.34702,0 h 3.99975 v 1.00769 h -3.99975 z m 4.34702,0 h 3.99976 v 1.00769 h -3.99976 z" />
+      <path
+         style="font-size:3.9973px;font-family:'JetBrains Mono';-inkscape-font-specification:'JetBrains Mono, Normal';letter-spacing:0px;fill:#ffffff;stroke-width:0.0854626;stroke-linejoin:bevel;stroke-dasharray:0.341849, 0.0854626"
+         d="m 115.25685,28.531841 v -2.59025 h -0.79946 v -0.327779 h 1.95867 v 0.327779 h -0.79946 v 2.59025 z m 1.79878,0 v -0.327778 h 0.5956 v -2.262472 h -0.5956 v -0.327779 h 1.55895 v 0.327779 h -0.5956 v 2.262472 h 0.5956 v 0.327778 z m 3.20983,0.03997 q -0.39973,0 -0.63157,-0.223849 -0.23184,-0.223848 -0.23184,-0.615584 v -1.319109 q 0,-0.391735 0.23184,-0.615584 0.23184,-0.223849 0.63157,-0.223849 0.39174,0 0.62358,0.227846 0.23185,0.223849 0.23185,0.611587 h -0.35976 q 0,-0.247832 -0.13191,-0.379743 -0.12791,-0.135908 -0.36376,-0.135908 -0.23584,0 -0.37174,0.135908 -0.13191,0.131911 -0.13191,0.379743 v 1.319109 q 0,0.247833 0.13191,0.383741 0.1359,0.131911 0.37174,0.131911 0.23585,0 0.36376,-0.131911 0.13191,-0.135908 0.13191,-0.383741 h 0.35976 q 0,0.387738 -0.23185,0.615584 -0.23184,0.223849 -0.62358,0.223849 z m 1.53497,-0.03997 v -2.918029 h 0.35976 v 1.255153 h 0.43171 l 0.64756,-1.255153 h 0.39173 l -0.72351,1.40705 0.76349,1.510979 h -0.41173 l -0.67954,-1.34709 h -0.41971 v 1.34709 z m 2.43036,0 v -2.918029 h 1.67887 v 0.327779 h -1.32311 v 0.90339 h 1.1832 v 0.319784 h -1.1832 v 1.039298 h 1.32311 v 0.327778 z m 3.01796,0 v -2.59025 h -0.79946 v -0.327779 h 1.95868 v 0.327779 h -0.79946 v 2.59025 z m 1.7788,0 v -2.918029 h 1.67887 v 0.327779 h -1.32311 v 0.90339 h 1.1832 v 0.319784 h -1.1832 v 1.039298 h 1.32311 v 0.327778 z m 2.39838,0 v -2.918029 h 1.67887 v 0.327779 h -1.32311 v 0.90339 h 1.1832 v 0.319784 h -1.1832 v 1.039298 h 1.32311 v 0.327778 z"
+         id="text27"
+         aria-label="TICKETEE" />
+      <path
+         d="m 122.27419,7.4367554 v 8.2320556 h 8.23206 V 7.4367554 Z m 0.3638,0.3638021 h 7.50445 v 7.5044515 h -7.50445 z"
+         style="fill:#ffffff;stroke-width:0.195926;stroke-linejoin:bevel;stroke-dasharray:0.783698, 0.195926"
+         id="path28" />
+      <rect
+         style="fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:0.0479406;stroke-linejoin:bevel;stroke-dasharray:0.191761, 0.0479406;stroke-dashoffset:0"
+         id="rect28"
+         width="2.0142708"
+         height="2.0142467"
+         x="127.59914"
+         y="12.76146"
+         ry="0" />
+      <rect
+         style="fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:0.0479394;stroke-linejoin:bevel;stroke-dasharray:0.191756, 0.0479394;stroke-dashoffset:0"
+         id="rect29"
+         width="2.0142169"
+         height="2.0141926"
+         x="123.16737"
+         y="8.3297424"
+         ry="0" />
+    </g>
+  </g>
+</svg>

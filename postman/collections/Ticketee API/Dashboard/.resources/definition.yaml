@@ -1,0 +1,3 @@
+$kind: collection
+description: Authenticated user dashboard data
+order: 4000
