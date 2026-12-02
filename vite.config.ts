@@ -29,6 +29,14 @@ export default defineConfig({
         }),
     ]),
     server: {
+        // Bind all interfaces in Docker; HMR still targets the published host port.
+        host: process.env.VITE_DEV_HOST ?? 'localhost',
+        port: Number(process.env.VITE_PORT ?? 5173),
+        strictPort: true,
+        hmr: {
+            host: process.env.VITE_HMR_HOST ?? 'localhost',
+            port: Number(process.env.VITE_PORT ?? 5173),
+        },
         watch: {
             ignored: [
                 '**/.agents/**',
