@@ -29,6 +29,18 @@ export default defineConfig({
         }),
     ]),
     server: {
+        // Optional Docker overrides (see docker-compose.yml). Unset = Vite defaults.
+        ...(process.env.VITE_DEV_HOST
+            ? {
+                  host: process.env.VITE_DEV_HOST,
+                  port: Number(process.env.VITE_PORT ?? 5173),
+                  strictPort: true,
+                  hmr: {
+                      host: process.env.VITE_HMR_HOST ?? 'localhost',
+                      port: Number(process.env.VITE_PORT ?? 5173),
+                  },
+              }
+            : {}),
         watch: {
             ignored: [
                 '**/.agents/**',
