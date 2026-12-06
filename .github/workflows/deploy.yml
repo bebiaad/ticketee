@@ -29,7 +29,7 @@ on:
 
 # One deploy at a time. Do not cancel an upload that is already on the FTP
 # connection. A queued run checks that its commit is still the tip of main
-# before it builds, and again before it uploads.
+# before it builds, and again before it migrates or uploads.
 concurrency:
   group: deploy-infinityfree
   cancel-in-progress: false
@@ -69,14 +69,14 @@ jobs:
           echo "deploy=true" >> "$GITHUB_OUTPUT"
 
       - name: Checkout code
-        if: steps.gate.outputs.deploy == 'true'
+        if: success() && steps.gate.outputs.deploy == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - name: Verify production secrets
-        if: steps.gate.outputs.deploy == 'true'
+        if: success() && steps.gate.outputs.deploy == 'true'
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -98,7 +98,7 @@ jobs:
           exit "$missing"
 
       - name: Resolve upload directory
-        if: steps.gate.outputs.deploy == 'true'
+        if: success() && steps.gate.outputs.deploy == 'true'
         id: target
         env:
           FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR }}
@@ -120,7 +120,7 @@ jobs:
           echo "Remote directory: ${dir}"
 
       - name: Setup PHP
-        if: steps.gate.outputs.deploy == 'true'
+        if: success() && steps.gate.outputs.deploy == 'true'
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
         with:
           php-version: '8.3'
@@ -129,14 +129,14 @@ jobs:
           coverage: none
 
       - name: Setup Node
-        if: steps.gate.outputs.deploy == 'true'
+        if: success() && steps.gate.outputs.deploy == 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '22'
           cache: npm
 
       - name: Install production PHP dependencies
-        if: steps.gate.outputs.deploy == 'true'
+        if: success() && steps.gate.outputs.deploy == 'true'
         run: |
           set -euo pipefail
           cp .env.example .env
@@ -150,14 +150,57 @@ jobs:
           php artisan package:discover --ansi
 
       - name: Build frontend
-        if: steps.gate.outputs.deploy == 'true'
+        if: success() && steps.gate.outputs.deploy == 'true'
         run: |
           set -euo pipefail
           npm ci
           npm run build
 
+      - name: Prepare the upload tree
+        id: prepared
+        if: success() && steps.gate.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          rm -f .env .env.backup .env.production
+          test ! -e .env
+          test ! -e .env.backup
+          test ! -e .env.production
+          test -f .htaccess
+          test -f public/index.php
+          test -f public/.htaccess
+          test -d vendor
+          if [ ! -f public/build/manifest.json ] && [ ! -f public/build/.vite/manifest.json ]; then
+            echo "::error::Frontend build did not produce a Vite manifest."
+            exit 1
+          fi
+          rm -rf .git node_modules tests .github .phpunit.cache
+          rm -f public/hot .phpunit.result.cache auth.json
+          find bootstrap/cache -type f -name '*.php' ! -name 'packages.php' ! -name 'services.php' -delete
+          find storage/framework/views storage/framework/cache storage/logs -type f ! -name '.gitignore' -delete
+          big=$(find . -type f -name '*.php' -size +1024k -print)
+          if [ -n "$big" ]; then
+            echo "::error::InfinityFree silently drops PHP files larger than 1MB. These would be missing after upload:"
+            printf '%s\n' "$big"
+            exit 1
+          fi
+          count=$(find . -type f | wc -l)
+          echo "Files in the upload tree: ${count}"
+          if [ "$count" -gt 40000 ]; then
+            echo "::warning::This tree is large for an InfinityFree inode quota. The upload may be slow or rejected."
+          fi
+          tip=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          if [ "$tip" != "$DEPLOY_SHA" ]; then
+            echo "upload=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::main moved to ${tip} while this run was building ${DEPLOY_SHA}. Not uploading."
+            exit 0
+          fi
+          echo "upload=true" >> "$GITHUB_OUTPUT"
+
       - name: Migrate production database
-        if: steps.gate.outputs.deploy == 'true'
+        if: success() && steps.prepared.outputs.upload == 'true'
         env:
           PRODUCTION_ENV: ${{ secrets.PRODUCTION_ENV }}
         run: |
@@ -267,50 +310,8 @@ jobs:
           PHP
           php artisan migrate --force --no-interaction --isolated --ansi
 
-      - name: Prepare the upload tree
-        id: prepared
-        if: steps.gate.outputs.deploy == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-        run: |
-          set -euo pipefail
-          test ! -e .env
-          test ! -e .env.backup
-          test ! -e .env.production
-          test -f .htaccess
-          test -f public/index.php
-          test -f public/.htaccess
-          test -d vendor
-          if [ ! -f public/build/manifest.json ] && [ ! -f public/build/.vite/manifest.json ]; then
-            echo "::error::Frontend build did not produce a Vite manifest."
-            exit 1
-          fi
-          rm -rf .git node_modules tests .github .phpunit.cache
-          rm -f public/hot .phpunit.result.cache auth.json
-          find bootstrap/cache -type f -name '*.php' ! -name 'packages.php' ! -name 'services.php' -delete
-          find storage/framework/views storage/framework/cache storage/logs -type f ! -name '.gitignore' -delete
-          big=$(find . -type f -name '*.php' -size +1024k -print)
-          if [ -n "$big" ]; then
-            echo "::error::InfinityFree silently drops PHP files larger than 1MB. These would be missing after upload:"
-            printf '%s\n' "$big"
-            exit 1
-          fi
-          count=$(find . -type f | wc -l)
-          echo "Files in the upload tree: ${count}"
-          if [ "$count" -gt 40000 ]; then
-            echo "::warning::This tree is large for an InfinityFree inode quota. The upload may be slow or rejected."
-          fi
-          tip=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
-          if [ "$tip" != "$DEPLOY_SHA" ]; then
-            echo "upload=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::main moved to ${tip} while this run was building ${DEPLOY_SHA}. Not uploading."
-            exit 0
-          fi
-          echo "upload=true" >> "$GITHUB_OUTPUT"
-
       - name: Deploy over explicit FTPS
-        if: steps.prepared.outputs.upload == 'true'
+        if: success() && steps.prepared.outputs.upload == 'true'
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
