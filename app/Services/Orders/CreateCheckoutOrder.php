@@ -71,6 +71,7 @@ class CreateCheckoutOrder
 
             $order = Order::create([
                 'invoice_number' => $this->uniqueInvoiceNumber(),
+                'return_token' => Str::random(64),
                 'user_id' => $user->id,
                 'event_id' => $lockedEvent->id,
                 'status' => $isFree ? OrderStatus::Paid : OrderStatus::PendingPayment,

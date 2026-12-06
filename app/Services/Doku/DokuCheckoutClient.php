@@ -7,6 +7,7 @@ use App\Models\Profile;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -137,23 +138,44 @@ class DokuCheckoutClient
 
     private function returnUrl(Order $order): string
     {
-        $base = (string) config('doku.return_url');
-        $separator = str_contains($base, '?') ? '&' : '?';
-
-        return $base.$separator.http_build_query([
-            'invoice' => $order->invoice_number,
-            'event' => $order->event_id,
-        ]);
+        return URL::temporarySignedRoute(
+            'payments.doku.return',
+            $this->callbackExpiry($order),
+            $this->callbackParams($order),
+        );
     }
 
     private function cancelUrl(Order $order): string
     {
-        $base = (string) config('doku.cancel_url');
-        $separator = str_contains($base, '?') ? '&' : '?';
+        return URL::temporarySignedRoute(
+            'payments.doku.cancel',
+            $this->callbackExpiry($order),
+            $this->callbackParams($order),
+        );
+    }
 
-        return $base.$separator.http_build_query([
+    /**
+     * @return array{invoice: string, token: string, event: string}
+     */
+    private function callbackParams(Order $order): array
+    {
+        $token = (string) $order->return_token;
+
+        if ($token === '') {
+            throw new RuntimeException('Order is missing a return token for DOKU callbacks.');
+        }
+
+        return [
             'invoice' => $order->invoice_number,
+            'token' => $token,
             'event' => $order->event_id,
-        ]);
+        ];
+    }
+
+    private function callbackExpiry(Order $order): \DateTimeInterface
+    {
+        $fallback = now()->addMinutes((int) config('doku.payment_due_minutes', 720) + 60);
+
+        return $order->payment_due_at?->copy()->addHour() ?? $fallback;
     }
 }

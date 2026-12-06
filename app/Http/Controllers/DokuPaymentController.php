@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Models\Order;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -13,69 +14,118 @@ class DokuPaymentController extends Controller
 {
     public function returning(Request $request): Response|RedirectResponse
     {
-        $order = $this->resolveOrder($request);
+        $order = $this->resolveSignedOrder($request);
 
-        if ($order === null) {
-            return Inertia::render('PaymentSuccessPage', [
-                'event' => (string) $request->query('event', ''),
-                'orderId' => (string) $request->query('invoice', ''),
-                'order' => null,
-                'dashboard' => false,
-                'pendingPayment' => false,
+        if ($order->status === OrderStatus::Paid) {
+            if ($this->ownsOrder($request, $order)) {
+                return redirect()->route('events.success', [
+                    'event' => $order->event_id,
+                    'order' => $order->invoice_number,
+                ]);
+            }
+
+            return redirect()->route('login', [
+                'redirect' => route('events.success', [
+                    'event' => $order->event_id,
+                    'order' => $order->invoice_number,
+                ]),
             ]);
         }
 
-        if ($order->status === OrderStatus::Paid) {
-            return redirect()->route('events.success', [
-                'event' => $order->event_id,
-                'order' => $order->invoice_number,
+        if ($this->ownsOrder($request, $order)) {
+            return Inertia::render('PaymentPage', [
+                'eventId' => $order->event_id,
+                'orderId' => $order->invoice_number,
+                'order' => $order->loadMissing('tickets')->toFrontend(),
+                'dashboard' => false,
+                'pendingPayment' => true,
+                'pollUrl' => route('orders.status', $order),
             ]);
         }
 
         return Inertia::render('PaymentPage', [
             'eventId' => $order->event_id,
             'orderId' => $order->invoice_number,
-            'order' => $order->loadMissing('tickets')->toFrontend(),
+            'order' => $order->toPublicFrontend(),
             'dashboard' => false,
             'pendingPayment' => true,
-            'pollUrl' => route('orders.status', $order),
+            'pollUrl' => null,
+            'requiresLogin' => true,
+        ]);
+    }
+
+    /**
+     * DOKU redirects buyers here with GET. Do not change order state.
+     */
+    public function cancelLanding(Request $request): Response
+    {
+        $order = $this->resolveSignedOrder($request);
+
+        return Inertia::render('DokuCancelConfirmPage', [
+            'eventId' => $order->event_id,
+            'orderId' => $order->invoice_number,
+            'cancelAction' => URL::temporarySignedRoute(
+                'payments.doku.cancel.store',
+                $this->signatureExpiry($order),
+                $this->signedParams($order),
+            ),
+            'order' => $order->toPublicFrontend(),
         ]);
     }
 
     public function cancel(Request $request): RedirectResponse
     {
-        $order = $this->resolveOrder($request);
+        $order = $this->resolveSignedOrder($request);
 
-        if ($order?->status->isOpen()) {
+        if ($order->status->isOpen()) {
             $order->update([
                 'status' => OrderStatus::Cancelled,
                 'cancelled_at' => now(),
             ]);
         }
 
-        if ($order !== null) {
-            return redirect()->route('events.show', $order->event_id)
-                ->with('status', 'Pembayaran dibatalkan. Kamu bisa memesan lagi kapan saja.');
-        }
-
-        return redirect()->route('events.index')
-            ->with('status', 'Pembayaran dibatalkan.');
+        return redirect()->route('events.show', $order->event_id)
+            ->with('status', 'Pembayaran dibatalkan. Kamu bisa memesan lagi kapan saja.');
     }
 
-    private function resolveOrder(Request $request): ?Order
+    private function resolveSignedOrder(Request $request): Order
     {
-        $invoice = (string) $request->query('invoice', $request->query('order', ''));
+        $invoice = (string) $request->query('invoice', '');
+        $token = (string) $request->query('token', '');
 
-        if ($invoice === '') {
-            return null;
-        }
+        abort_if($invoice === '' || $token === '', 404);
 
-        $query = Order::query()->with('tickets')->where('invoice_number', $invoice);
+        $order = Order::query()
+            ->where('invoice_number', $invoice)
+            ->where('return_token', $token)
+            ->first();
 
-        if ($request->user() !== null) {
-            $query->where('user_id', $request->user()->getAuthIdentifier());
-        }
+        abort_if($order === null, 404);
 
-        return $query->first();
+        return $order;
+    }
+
+    private function ownsOrder(Request $request, Order $order): bool
+    {
+        return $request->user()?->getAuthIdentifier() === $order->user_id;
+    }
+
+    /**
+     * @return array{invoice: string, token: string, event: string}
+     */
+    private function signedParams(Order $order): array
+    {
+        return [
+            'invoice' => $order->invoice_number,
+            'token' => (string) $order->return_token,
+            'event' => $order->event_id,
+        ];
+    }
+
+    private function signatureExpiry(Order $order): \DateTimeInterface
+    {
+        $fallback = now()->addMinutes((int) config('doku.payment_due_minutes', 720) + 60);
+
+        return $order->payment_due_at?->copy()->addHour() ?? $fallback;
     }
 }

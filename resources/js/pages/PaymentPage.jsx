@@ -23,6 +23,7 @@ export default function PaymentPage({
     dashboard = false,
     pendingPayment = false,
     pollUrl = null,
+    requiresLogin = false,
 }) {
     const { user } = useAuth();
     const url = payment(eventId, {
@@ -31,8 +32,8 @@ export default function PaymentPage({
     const loginUrl = login({ query: { redirect: url } }).url;
 
     useEffect(() => {
-        if (!dashboard && !user) router.visit(loginUrl);
-    }, [dashboard, user, loginUrl]);
+        if (!dashboard && !user && !requiresLogin) router.visit(loginUrl);
+    }, [dashboard, user, loginUrl, requiresLogin]);
 
     if (dashboard) {
         return (
@@ -68,12 +69,47 @@ export default function PaymentPage({
                         pendingPayment={pendingPayment}
                         pollUrl={pollUrl}
                     />
+                ) : requiresLogin && serverOrder ? (
+                    <GuestPendingPayment
+                        eventId={eventId}
+                        orderId={orderId}
+                        order={serverOrder}
+                        loginUrl={loginUrl}
+                    />
                 ) : (
                     <p>Mengalihkan ke halaman masuk...</p>
                 )}
             </main>
             <Footer />
         </div>
+    );
+}
+
+function GuestPendingPayment({ eventId, orderId, order, loginUrl }) {
+    const event = getEvents().find((item) => item.id === eventId);
+
+    return (
+        <section className={organizerPanel + ' mx-auto max-w-lg space-y-4'}>
+            <h1 className="text-xl font-bold">Pembayaran diproses</h1>
+            <p className="text-sm text-slate-600">
+                Pesanan {orderId}
+                {event ? ` untuk ${event.nama_event}` : ''} menunggu konfirmasi
+                dari DOKU. Masuk ke akun pemilik pesanan untuk melihat detail
+                lengkap.
+            </p>
+            <p className="text-sm text-slate-700">
+                Total:{' '}
+                <span className="font-semibold">
+                    {formatPrice(order.total)}
+                </span>
+            </p>
+            <Link
+                href={loginUrl}
+                className={organizerPrimary + ' inline-flex justify-center'}
+            >
+                Masuk untuk melihat detail
+            </Link>
+        </section>
     );
 }
 

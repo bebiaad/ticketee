@@ -73,10 +73,16 @@ Route::get('/events/{event}/checkout/success', [CheckoutController::class, 'succ
     ->name('events.success');
 
 Route::get('/payments/doku/return', [DokuPaymentController::class, 'returning'])
+    ->middleware('signed')
     ->name('payments.doku.return');
 
-Route::get('/payments/doku/cancel', [DokuPaymentController::class, 'cancel'])
+Route::get('/payments/doku/cancel', [DokuPaymentController::class, 'cancelLanding'])
+    ->middleware('signed')
     ->name('payments.doku.cancel');
+
+Route::post('/payments/doku/cancel', [DokuPaymentController::class, 'cancel'])
+    ->middleware(['signed', 'throttle:20,1'])
+    ->name('payments.doku.cancel.store');
 
 Route::post('/webhooks/doku', DokuWebhookController::class)
     ->middleware('throttle:120,1')

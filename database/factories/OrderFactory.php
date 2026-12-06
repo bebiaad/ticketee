@@ -21,6 +21,7 @@ class OrderFactory extends Factory
     {
         return [
             'invoice_number' => sprintf('ORD-%s-%s', now()->format('ym'), strtoupper(Str::random(4))),
+            'return_token' => Str::random(64),
             'user_id' => (string) Str::uuid(),
             'event_id' => (string) Str::uuid(),
             'status' => OrderStatus::PendingPayment,

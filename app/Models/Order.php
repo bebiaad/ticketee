@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property string $id
  * @property string $invoice_number
+ * @property string|null $return_token
  * @property string $user_id
  * @property string $event_id
  * @property OrderStatus $status
@@ -36,6 +37,7 @@ class Order extends Model
 
     protected $fillable = [
         'invoice_number',
+        'return_token',
         'user_id',
         'event_id',
         'status',
@@ -95,7 +97,7 @@ class Order extends Model
     }
 
     /**
-     * Shape expected by existing checkout/payment React pages.
+     * Shape expected by existing checkout/payment React pages (owner only).
      *
      * @return array<string, mixed>
      */
@@ -119,6 +121,25 @@ class Order extends Model
                 ->map(fn (OrderTicket $ticket) => $ticket->toFrontend())
                 ->values()
                 ->all(),
+        ];
+    }
+
+    /**
+     * Limited payload safe for unauthenticated signed-return / cancel landing.
+     *
+     * @return array<string, mixed>
+     */
+    public function toPublicFrontend(): array
+    {
+        return [
+            'id' => $this->invoice_number,
+            'event_id' => $this->event_id,
+            'status' => $this->status->uiLabel(),
+            'payment_status' => $this->status->value,
+            'payment_due_at' => $this->payment_due_at?->toIso8601String(),
+            'quantity' => $this->quantity,
+            'total' => $this->amount,
+            'method' => $this->method,
         ];
     }
 }
