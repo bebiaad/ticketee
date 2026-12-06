@@ -1,0 +1,10 @@
+# InfinityFree always serves htdocs/ and cannot point the document root at public/.
+# These rules send every request through public/, which also keeps .env, app/,
+# and vendor/ off the web. Symlinks are disabled on this host, so public
+# storage URLs are mapped to storage/app/public/ instead of `storage:link`.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^storage/(.*)$ /storage/app/public/$1 [END]
+    RewriteRule (.*) /public/$1 [L]
+</IfModule>
