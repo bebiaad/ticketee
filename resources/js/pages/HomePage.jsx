@@ -60,8 +60,7 @@ export default function Home() {
     }
 
     function handleCategoryClick(name) {
-        setCategory(name);
-        goToExplore({ nextCategory: name });
+        setCategory((current) => (current === name ? '' : name));
     }
 
     return (
