@@ -17,7 +17,10 @@ test('explore page accepts search and category query parameters', function () {
         'sort' => 'Harga terendah',
     ]))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('ExploreEventPage'));
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('ExploreEventPage')
+            // Query string is part of the visit URL Inertia stores for history.
+            ->where('errors', []));
 });
 
 test('home page renders successfully', function () {

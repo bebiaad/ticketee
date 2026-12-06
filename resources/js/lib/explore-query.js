@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import homeData from '@/data/home.json';
 import { index as eventsIndex } from '@/routes/events';
 
@@ -34,9 +35,17 @@ function pickAllowed(value, allowed, fallback) {
     return allowed.includes(value) ? value : fallback;
 }
 
+export function browserExplorePath() {
+    if (typeof window === 'undefined') {
+        return null;
+    }
+
+    return `${window.location.pathname}${window.location.search}`;
+}
+
 export function parseExploreQuery(urlOrSearch) {
     const queryString = String(urlOrSearch).includes('?')
-        ? String(urlOrSearch).split('?')[1] ?? ''
+        ? (String(urlOrSearch).split('?')[1] ?? '')
         : String(urlOrSearch).replace(/^\?/, '');
     const params = new URLSearchParams(queryString);
 
@@ -63,6 +72,16 @@ export function parseExploreQuery(urlOrSearch) {
             EXPLORE_DEFAULTS.sort,
         ),
     };
+}
+
+export function exploreFiltersEqual(left, right) {
+    return (
+        left.search.trim() === right.search.trim() &&
+        left.category === right.category &&
+        left.period === right.period &&
+        left.price === right.price &&
+        left.sort === right.sort
+    );
 }
 
 export function buildExploreQuery({
@@ -102,17 +121,22 @@ export function exploreUrl(filters = {}) {
     return eventsIndex.url({ query: buildExploreQuery(filters) });
 }
 
+/**
+ * Keep the address bar and Inertia's saved page URL aligned without a
+ * server round-trip. Bare history.replaceState leaves Inertia's page.url
+ * stale and can wipe filters on back/restore.
+ */
 export function syncExploreUrl(filters) {
-    if (typeof window === 'undefined') {
-        return;
-    }
-
     const nextUrl = exploreUrl(filters);
-    const current = `${window.location.pathname}${window.location.search}`;
+    const current = browserExplorePath();
 
     if (current === nextUrl) {
         return;
     }
 
-    window.history.replaceState(window.history.state, '', nextUrl);
+    router.replace({
+        url: nextUrl,
+        preserveState: true,
+        preserveScroll: true,
+    });
 }

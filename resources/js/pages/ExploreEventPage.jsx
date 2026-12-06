@@ -10,13 +10,16 @@ import {
     EXPLORE_PERIODS,
     EXPLORE_PRICES,
     EXPLORE_SORTS,
+    browserExplorePath,
     parseExploreQuery,
     syncExploreUrl,
 } from '@/lib/explore-query';
 
 export default function ExploreEventPage() {
     const { url } = usePage();
-    const initialFilters = parseExploreQuery(url);
+    // Prefer the live browser location so a stale Inertia page.url cannot
+    // wipe filters after back/restore.
+    const initialFilters = parseExploreQuery(browserExplorePath() ?? url);
 
     const [search, setSearch] = useState(initialFilters.search);
     const [category, setCategory] = useState(initialFilters.category);
@@ -25,7 +28,7 @@ export default function ExploreEventPage() {
     const [sort, setSort] = useState(initialFilters.sort);
 
     useEffect(() => {
-        const fromUrl = parseExploreQuery(url);
+        const fromUrl = parseExploreQuery(browserExplorePath() ?? url);
 
         setSearch(fromUrl.search);
         setCategory(fromUrl.category);
@@ -35,7 +38,11 @@ export default function ExploreEventPage() {
     }, [url]);
 
     useEffect(() => {
-        syncExploreUrl({ search, category, period, price, sort });
+        const timeoutId = window.setTimeout(() => {
+            syncExploreUrl({ search, category, period, price, sort });
+        }, 200);
+
+        return () => window.clearTimeout(timeoutId);
     }, [search, category, period, price, sort]);
 
     const filteredEvents = useMemo(() => {
