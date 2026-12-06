@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import EventCard from '@/components/EventCard';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
@@ -11,6 +11,8 @@ import {
     EXPLORE_PRICES,
     EXPLORE_SORTS,
     browserExplorePath,
+    exploreFiltersEqual,
+    exploreUrl,
     parseExploreQuery,
     syncExploreUrl,
 } from '@/lib/explore-query';
@@ -27,8 +29,32 @@ export default function ExploreEventPage() {
     const [price, setPrice] = useState(initialFilters.price);
     const [sort, setSort] = useState(initialFilters.sort);
 
+    const filtersRef = useRef({
+        search,
+        category,
+        period,
+        price,
+        sort,
+    });
+    filtersRef.current = { search, category, period, price, sort };
+
+    // URLs we wrote via syncExploreUrl — ignore those as external hydrations.
+    const lastSyncedUrlRef = useRef(null);
+
     useEffect(() => {
-        const fromUrl = parseExploreQuery(browserExplorePath() ?? url);
+        const location = browserExplorePath() ?? url;
+
+        if (lastSyncedUrlRef.current === location) {
+            return;
+        }
+
+        const fromUrl = parseExploreQuery(location);
+
+        // Trimmed URL `q` matching live input (incl. trailing spaces) must not
+        // clobber in-progress typing after our own router.replace.
+        if (exploreFiltersEqual(filtersRef.current, fromUrl)) {
+            return;
+        }
 
         setSearch(fromUrl.search);
         setCategory(fromUrl.category);
@@ -38,8 +64,10 @@ export default function ExploreEventPage() {
     }, [url]);
 
     useEffect(() => {
+        const filters = { search, category, period, price, sort };
         const timeoutId = window.setTimeout(() => {
-            syncExploreUrl({ search, category, period, price, sort });
+            lastSyncedUrlRef.current = exploreUrl(filters);
+            syncExploreUrl(filters);
         }, 200);
 
         return () => window.clearTimeout(timeoutId);
