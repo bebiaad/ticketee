@@ -281,8 +281,8 @@ jobs:
           if ($values['DB_CONNECTION'] !== 'pgsql') {
               $fail('DB_CONNECTION must be pgsql.');
           }
-          if ($values['DB_SSLMODE'] !== 'require') {
-              $fail('DB_SSLMODE must be require.');
+          if ($values['DB_SSLMODE'] !== 'verify-full') {
+              $fail('DB_SSLMODE must be verify-full so the database certificate and hostname are checked.');
           }
           if (str_contains($values['DB_HOST'], 'your-project-ref') || str_contains($values['DB_USERNAME'], 'your-project-ref')) {
               $fail('DB_HOST and DB_USERNAME still use the example placeholder.');
