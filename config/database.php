@@ -97,8 +97,8 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
-            // libpq only reads the OS trust store when this is "system" (PostgreSQL 16+).
-            // Without it, verify-full looks for ~/.postgresql/root.crt and refuses to connect.
+            // "system" is rewritten to the installed CA bundle before connect.
+            // libpq 15 does not understand that keyword and would look for a file named system.
             'sslrootcert' => env('DB_SSLROOTCERT'),
         ],
 
