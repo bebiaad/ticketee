@@ -31,7 +31,15 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Prepare SQLite database
+        run: touch database/database.sqlite
+
       - name: Setup Application
+        # Scope DB_* to this step only so phpunit.xml :memory: still wins during ci:check.
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ${{ github.workspace }}/database/database.sqlite
+          DB_URL: ''
         run: composer setup
 
       - name: Run CI Checks

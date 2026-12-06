@@ -8,26 +8,26 @@ Ticketee allows users to browse events, purchase tickets, and manage their order
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Backend | Laravel (PHP 8.5) |
+| Layer    | Technology            |
+| -------- | --------------------- |
+| Backend  | Laravel (PHP 8.5)     |
 | Frontend | React 19 + TypeScript |
-| Bridge | Inertia.js v3 |
-| Styling | Tailwind CSS v4 |
-| Routing | Laravel Wayfinder |
+| Bridge   | Inertia.js v3         |
+| Styling  | Tailwind CSS v4       |
+| Routing  | Laravel Wayfinder     |
 
 ## Pages & Routes
 
-| Route | Name | Description |
-|-------|------|-------------|
-| `GET /` | `home` | Landing / home page |
-| `GET /dashboard` | `dashboard` | User dashboard |
-| `GET /events` | `events.index` | Browse all events |
-| `GET /login` | `login` | Login page |
-| `GET /register` | `register` | Registration page |
-| `GET /events/{event}` | `events.show` | Event detail page |
-| `GET /events/{event}/checkout` | `events.checkout` | Checkout page (query: `quantity`) |
-| `GET /events/{event}/checkout/success` | `events.success` | Payment success page (query: `order`) |
+| Route                                  | Name              | Description                           |
+| -------------------------------------- | ----------------- | ------------------------------------- |
+| `GET /`                                | `home`            | Landing / home page                   |
+| `GET /dashboard`                       | `dashboard`       | User dashboard                        |
+| `GET /events`                          | `events.index`    | Browse all events                     |
+| `GET /login`                           | `login`           | Login page                            |
+| `GET /register`                        | `register`        | Registration page                     |
+| `GET /events/{event}`                  | `events.show`     | Event detail page                     |
+| `GET /events/{event}/checkout`         | `events.checkout` | Checkout page (query: `quantity`)     |
+| `GET /events/{event}/checkout/success` | `events.success`  | Payment success page (query: `order`) |
 
 ## Project Structure
 
@@ -55,6 +55,7 @@ resources/js/
 ## Getting Started
 
 ### Prerequisites
+
 - PHP 8.5+
 - Composer
 - Node.js + pnpm

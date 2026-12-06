@@ -1,66 +1,66 @@
 $kind: http-request
-description: ""
-url: "{{baseUrl}}/api/orders"
+description: ''
+url: '{{baseUrl}}/api/orders'
 method: POST
 headers:
-  Content-Type: application/json
-  Accept: application/json
+    Content-Type: application/json
+    Accept: application/json
 body:
-  type: json
-  content: |-
-    {
-      "id_event": "756691d3-67f9-4fe1-9766-410784203e3b",
-      "quantity": 2
-    }
-  $type: |-
-    {
-      "type": "object",
-      "properties": {
-        "id_event": {
-          "type": "string",
-          "example": "756691d3-67f9-4fe1-9766-410784203e3b",
-          "format": "uuid"
-        },
-        "quantity": {
-          "type": "integer",
-          "minimum": 1,
-          "example": 2
+    type: json
+    content: |-
+        {
+          "id_event": "756691d3-67f9-4fe1-9766-410784203e3b",
+          "quantity": 2
         }
-      },
-      "required": [
-        "id_event",
-        "quantity"
-      ]
-    }
+    $type: |-
+        {
+          "type": "object",
+          "properties": {
+            "id_event": {
+              "type": "string",
+              "example": "756691d3-67f9-4fe1-9766-410784203e3b",
+              "format": "uuid"
+            },
+            "quantity": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 2
+            }
+          },
+          "required": [
+            "id_event",
+            "quantity"
+          ]
+        }
 auth:
-  type: bearer
-  credentials:
-    token: "{{bearerToken}}"
+    type: bearer
+    credentials:
+        token: '{{bearerToken}}'
 scripts:
-  - type: afterResponse
-    language: text/javascript
-    code: |-
-      pm.test("Status is 201 Created", () => {
-        pm.response.to.have.status(201);
-      });
+    - type: afterResponse
+      language: text/javascript
+      code: |-
+          pm.test("Status is 201 Created", () => {
+            pm.response.to.have.status(201);
+          });
 
-      pm.test("Response is a valid order object", () => {
-        const json = pm.response.json();
-        pm.expect(json).to.have.property("id").that.is.a("string");
-        pm.expect(json).to.have.property("id_user").that.is.a("string");
-        pm.expect(json).to.have.property("id_event").that.is.a("string");
-        pm.expect(json).to.have.property("quantity").that.is.a("number");
-        pm.expect(json.quantity).to.be.at.least(1);
-        pm.expect(json).to.have.property("total_harga").that.is.a("number");
-        pm.expect(json).to.have.property("status");
-        pm.expect(["pending", "paid", "cancelled"]).to.include(json.status);
-      });
+          pm.test("Response is a valid order object", () => {
+            const json = pm.response.json();
+            pm.expect(json).to.have.property("id").that.is.a("string");
+            pm.expect(json).to.have.property("id_user").that.is.a("string");
+            pm.expect(json).to.have.property("id_event").that.is.a("string");
+            pm.expect(json).to.have.property("quantity").that.is.a("number");
+            pm.expect(json.quantity).to.be.at.least(1);
+            pm.expect(json).to.have.property("total_harga").that.is.a("number");
+            pm.expect(json).to.have.property("status");
+            pm.expect(["pending", "paid", "cancelled"]).to.include(json.status);
+          });
 
-      pm.test("Stores order ID for downstream requests", () => {
-        const id = pm.response.json().id;
-        pm.environment.set("orderId", id);
-        pm.expect(id).to.be.a("string").and.not.empty;
-      });
+          pm.test("Stores order ID for downstream requests", () => {
+            const id = pm.response.json().id;
+            pm.environment.set("orderId", id);
+            pm.expect(id).to.be.a("string").and.not.empty;
+          });
 settings: {}
 examples: ./.resources/Place a ticket order (checkout).resources/examples
 order: 2000

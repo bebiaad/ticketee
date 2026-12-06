@@ -1,31 +1,77 @@
-import { Head } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { Head, usePage } from '@inertiajs/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import EventCard from '@/components/EventCard';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
-import homeData from '@/data/home.json';
 import { getPublishedEvents } from '@/lib/event';
-
-const categories = [
-    'Semua',
-    ...homeData.categories.map((category) => category.name),
-];
-
-const periodOptions = ['Kapan saja', 'Hari ini', 'Minggu ini', 'Bulan ini'];
-const priceOptions = ['Semua harga', 'Gratis', 'Berbayar'];
-const sortOptions = [
-    'Tanggal terdekat',
-    'Tanggal terjauh',
-    'Harga terendah',
-    'Harga tertinggi',
-];
+import {
+    EXPLORE_CATEGORIES,
+    EXPLORE_DEFAULTS,
+    EXPLORE_PERIODS,
+    EXPLORE_PRICES,
+    EXPLORE_SORTS,
+    browserExplorePath,
+    exploreFiltersEqual,
+    exploreUrl,
+    parseExploreQuery,
+    syncExploreUrl,
+} from '@/lib/explore-query';
 
 export default function ExploreEventPage() {
-    const [search, setSearch] = useState('');
-    const [category, setCategory] = useState('Semua');
-    const [period, setPeriod] = useState('Kapan saja');
-    const [price, setPrice] = useState('Semua harga');
-    const [sort, setSort] = useState('Tanggal terdekat');
+    const { url } = usePage();
+    // Prefer the live browser location so a stale Inertia page.url cannot
+    // wipe filters after back/restore.
+    const initialFilters = parseExploreQuery(browserExplorePath() ?? url);
+
+    const [search, setSearch] = useState(initialFilters.search);
+    const [category, setCategory] = useState(initialFilters.category);
+    const [period, setPeriod] = useState(initialFilters.period);
+    const [price, setPrice] = useState(initialFilters.price);
+    const [sort, setSort] = useState(initialFilters.sort);
+
+    const filtersRef = useRef({
+        search,
+        category,
+        period,
+        price,
+        sort,
+    });
+    filtersRef.current = { search, category, period, price, sort };
+
+    // URLs we wrote via syncExploreUrl — ignore those as external hydrations.
+    const lastSyncedUrlRef = useRef(null);
+
+    useEffect(() => {
+        const location = browserExplorePath() ?? url;
+
+        if (lastSyncedUrlRef.current === location) {
+            return;
+        }
+
+        const fromUrl = parseExploreQuery(location);
+
+        // Trimmed URL `q` matching live input (incl. trailing spaces) must not
+        // clobber in-progress typing after our own router.replace.
+        if (exploreFiltersEqual(filtersRef.current, fromUrl)) {
+            return;
+        }
+
+        setSearch(fromUrl.search);
+        setCategory(fromUrl.category);
+        setPeriod(fromUrl.period);
+        setPrice(fromUrl.price);
+        setSort(fromUrl.sort);
+    }, [url]);
+
+    useEffect(() => {
+        const filters = { search, category, period, price, sort };
+        const timeoutId = window.setTimeout(() => {
+            lastSyncedUrlRef.current = exploreUrl(filters);
+            syncExploreUrl(filters);
+        }, 200);
+
+        return () => window.clearTimeout(timeoutId);
+    }, [search, category, period, price, sort]);
 
     const filteredEvents = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -107,11 +153,11 @@ export default function ExploreEventPage() {
     }, [search, category, period, price, sort]);
 
     function resetFilters() {
-        setSearch('');
-        setCategory('Semua');
-        setPeriod('Kapan saja');
-        setPrice('Semua harga');
-        setSort('Tanggal terdekat');
+        setSearch(EXPLORE_DEFAULTS.search);
+        setCategory(EXPLORE_DEFAULTS.category);
+        setPeriod(EXPLORE_DEFAULTS.period);
+        setPrice(EXPLORE_DEFAULTS.price);
+        setSort(EXPLORE_DEFAULTS.sort);
     }
 
     return (
@@ -147,25 +193,25 @@ export default function ExploreEventPage() {
                             ariaLabel="Filter waktu"
                             value={period}
                             onChange={setPeriod}
-                            options={periodOptions}
+                            options={EXPLORE_PERIODS}
                         />
                         <FilterSelect
                             ariaLabel="Filter harga"
                             value={price}
                             onChange={setPrice}
-                            options={priceOptions}
+                            options={EXPLORE_PRICES}
                         />
                         <FilterSelect
                             ariaLabel="Urutkan event"
                             value={sort}
                             onChange={setSort}
-                            options={sortOptions}
+                            options={EXPLORE_SORTS}
                         />
                     </div>
                 </div>
 
                 <div className="mt-6 flex flex-wrap gap-2.5">
-                    {categories.map((item) => (
+                    {EXPLORE_CATEGORIES.map((item) => (
                         <button
                             key={item}
                             type="button"

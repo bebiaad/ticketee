@@ -1,146 +1,146 @@
 $kind: http-request
-description: ""
-url: "{{baseUrl}}/api/events/:event"
+description: ''
+url: '{{baseUrl}}/api/events/:event'
 method: PUT
 headers:
-  Content-Type: application/json
-  Accept: application/json
+    Content-Type: application/json
+    Accept: application/json
 pathVariables:
-  - key: event
-    value: '{{eventId}}'
-    disabled: false
-    description: Event UUID
-    $type: |-
-      {
-        "type": "object",
-        "properties": {
-          "value": {
-            "type": "string",
-            "format": "uuid"
+    - key: event
+      value: '{{eventId}}'
+      disabled: false
+      description: Event UUID
+      $type: |-
+          {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "value"
+            ]
           }
-        },
-        "required": [
-          "value"
-        ]
-      }
 body:
-  type: json
-  content: |-
-    {
-      "nama_event": "Seminar Nasional AI untuk Pendidikan",
-      "organisasi": "HIMA Teknik Informatika",
-      "kategori_event": "Seminar",
-      "lokasi": "Aula Utama",
-      "start_at": "2026-10-31T09:00:00",
-      "end_at": "2026-10-31T12:00:00",
-      "registration_close_at": "2026-10-30T23:59:59",
-      "harga_tiket": 35000,
-      "quota_tiket": 100,
-      "img_poster": "/images/TemplateThumbnailImage.jpg",
-      "deskripsi_event": "Seminar nasional yang membahas peran dan penerapan kecerdasan buatan dalam dunia pendidikan.",
-      "status": "draft"
-    }
-  $type: |-
-    {
-      "type": "object",
-      "properties": {
-        "nama_event": {
-          "type": "string",
-          "example": "Seminar Nasional AI untuk Pendidikan"
-        },
-        "organisasi": {
-          "type": "string",
-          "example": "HIMA Teknik Informatika"
-        },
-        "kategori_event": {
-          "type": "string",
-          "enum": [
-            "Seminar",
-            "Workshop",
-            "Bazar",
-            "Konser",
-            "Talkshow",
-            "Kompetisi"
-          ],
-          "example": "Seminar"
-        },
-        "img_poster": {
-          "type": "string",
-          "example": "/images/TemplateThumbnailImage.jpg",
-          "description": "Relative URL to the event poster image"
-        },
-        "lokasi": {
-          "type": "string",
-          "example": "Aula Utama"
-        },
-        "start_at": {
-          "type": "string",
-          "example": "2026-10-31T09:00:00",
-          "format": "date-time"
-        },
-        "end_at": {
-          "type": "string",
-          "example": "2026-10-31T12:00:00",
-          "format": "date-time"
-        },
-        "registration_close_at": {
-          "type": "string",
-          "example": "2026-10-30T23:59:59",
-          "format": "date-time"
-        },
-        "deskripsi_event": {
-          "type": "string",
-          "example": "Seminar nasional yang membahas peran dan penerapan kecerdasan buatan dalam dunia pendidikan."
-        },
-        "harga_tiket": {
-          "type": "integer",
-          "example": 35000
-        },
-        "quota_tiket": {
-          "type": "integer",
-          "example": 100
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "draft",
-            "published"
+    type: json
+    content: |-
+        {
+          "nama_event": "Seminar Nasional AI untuk Pendidikan",
+          "organisasi": "HIMA Teknik Informatika",
+          "kategori_event": "Seminar",
+          "lokasi": "Aula Utama",
+          "start_at": "2026-10-31T09:00:00",
+          "end_at": "2026-10-31T12:00:00",
+          "registration_close_at": "2026-10-30T23:59:59",
+          "harga_tiket": 35000,
+          "quota_tiket": 100,
+          "img_poster": "/images/TemplateThumbnailImage.jpg",
+          "deskripsi_event": "Seminar nasional yang membahas peran dan penerapan kecerdasan buatan dalam dunia pendidikan.",
+          "status": "draft"
+        }
+    $type: |-
+        {
+          "type": "object",
+          "properties": {
+            "nama_event": {
+              "type": "string",
+              "example": "Seminar Nasional AI untuk Pendidikan"
+            },
+            "organisasi": {
+              "type": "string",
+              "example": "HIMA Teknik Informatika"
+            },
+            "kategori_event": {
+              "type": "string",
+              "enum": [
+                "Seminar",
+                "Workshop",
+                "Bazar",
+                "Konser",
+                "Talkshow",
+                "Kompetisi"
+              ],
+              "example": "Seminar"
+            },
+            "img_poster": {
+              "type": "string",
+              "example": "/images/TemplateThumbnailImage.jpg",
+              "description": "Relative URL to the event poster image"
+            },
+            "lokasi": {
+              "type": "string",
+              "example": "Aula Utama"
+            },
+            "start_at": {
+              "type": "string",
+              "example": "2026-10-31T09:00:00",
+              "format": "date-time"
+            },
+            "end_at": {
+              "type": "string",
+              "example": "2026-10-31T12:00:00",
+              "format": "date-time"
+            },
+            "registration_close_at": {
+              "type": "string",
+              "example": "2026-10-30T23:59:59",
+              "format": "date-time"
+            },
+            "deskripsi_event": {
+              "type": "string",
+              "example": "Seminar nasional yang membahas peran dan penerapan kecerdasan buatan dalam dunia pendidikan."
+            },
+            "harga_tiket": {
+              "type": "integer",
+              "example": 35000
+            },
+            "quota_tiket": {
+              "type": "integer",
+              "example": 100
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "published"
+              ]
+            }
+          },
+          "required": [
+            "nama_event",
+            "organisasi",
+            "kategori_event",
+            "lokasi",
+            "start_at",
+            "end_at",
+            "registration_close_at",
+            "harga_tiket",
+            "quota_tiket"
           ]
         }
-      },
-      "required": [
-        "nama_event",
-        "organisasi",
-        "kategori_event",
-        "lokasi",
-        "start_at",
-        "end_at",
-        "registration_close_at",
-        "harga_tiket",
-        "quota_tiket"
-      ]
-    }
 auth:
-  type: bearer
-  credentials:
-    token: "{{bearerToken}}"
+    type: bearer
+    credentials:
+        token: '{{bearerToken}}'
 scripts:
-  - type: afterResponse
-    language: text/javascript
-    code: |-
-      pm.test("Status is 200 OK", () => {
-        pm.response.to.have.status(200);
-      });
+    - type: afterResponse
+      language: text/javascript
+      code: |-
+          pm.test("Status is 200 OK", () => {
+            pm.response.to.have.status(200);
+          });
 
-      pm.test("Response reflects updated event", () => {
-        const json = pm.response.json();
-        pm.expect(json).to.have.property("id").that.is.a("string");
-        pm.expect(json).to.have.property("nama_event").that.is.a("string");
-        pm.expect(json).to.have.property("organisasi").that.is.a("string");
-        pm.expect(json).to.have.property("kategori_event").that.is.a("string");
-        pm.expect(json).to.have.property("harga_tiket").that.is.a("number");
-        pm.expect(json).to.have.property("quota_tiket").that.is.a("number");
-      });
+          pm.test("Response reflects updated event", () => {
+            const json = pm.response.json();
+            pm.expect(json).to.have.property("id").that.is.a("string");
+            pm.expect(json).to.have.property("nama_event").that.is.a("string");
+            pm.expect(json).to.have.property("organisasi").that.is.a("string");
+            pm.expect(json).to.have.property("kategori_event").that.is.a("string");
+            pm.expect(json).to.have.property("harga_tiket").that.is.a("number");
+            pm.expect(json).to.have.property("quota_tiket").that.is.a("number");
+          });
 settings: {}
 examples: ./.resources/Update an event (owner panitia only).resources/examples
 order: 4000
