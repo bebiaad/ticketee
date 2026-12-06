@@ -3,8 +3,9 @@
 # composer setup is for local machines only. It copies .env.example, generates
 # a new APP_KEY, and migrates. This workflow installs production PHP
 # dependencies, builds the frontend with `npm run build`, migrates from the
-# runner, then uploads the tree. The optimized Composer classmap is turned off
-# because InfinityFree drops PHP files larger than 1MB.
+# runner, then uploads the tree. optimize-autoloader is turned off before
+# install, because InfinityFree drops PHP files larger than 1MB and
+# `dump-autoload --optimize` cannot take a false value.
 #
 # Secrets belong on the GitHub Environment named "production", not in this file.
 # Required: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, PRODUCTION_ENV
@@ -26,6 +27,9 @@ on:
     workflows: ["tests"]
     types: [completed]
 
+# One deploy at a time. Do not cancel an upload that is already on the FTP
+# connection. A queued run checks that its commit is still the tip of main
+# before it builds, and again before it uploads.
 concurrency:
   group: deploy-infinityfree
   cancel-in-progress: false
@@ -49,13 +53,30 @@ jobs:
       )
 
     steps:
+      - name: Deploy only the current main commit
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          tip=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          if [ "$tip" != "$DEPLOY_SHA" ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::main is ${tip}; this run is ${DEPLOY_SHA}. Skipping so an older commit cannot replace production."
+            exit 0
+          fi
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+
       - name: Checkout code
+        if: steps.gate.outputs.deploy == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - name: Verify production secrets
+        if: steps.gate.outputs.deploy == 'true'
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -77,6 +98,7 @@ jobs:
           exit "$missing"
 
       - name: Resolve upload directory
+        if: steps.gate.outputs.deploy == 'true'
         id: target
         env:
           FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR }}
@@ -98,6 +120,7 @@ jobs:
           echo "Remote directory: ${dir}"
 
       - name: Setup PHP
+        if: steps.gate.outputs.deploy == 'true'
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
         with:
           php-version: '8.3'
@@ -106,30 +129,35 @@ jobs:
           coverage: none
 
       - name: Setup Node
+        if: steps.gate.outputs.deploy == 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '22'
           cache: npm
 
       - name: Install production PHP dependencies
+        if: steps.gate.outputs.deploy == 'true'
         run: |
           set -euo pipefail
           cp .env.example .env
           chmod 600 .env
+          composer config optimize-autoloader false --no-interaction --no-plugins
           composer install --no-dev --prefer-dist --no-interaction --no-progress --no-scripts
           find vendor -depth -type d \( -name tests -o -name Tests -o -name test \) -exec rm -rf {} +
           find vendor -type f -name '*.md' -delete
-          composer dump-autoload --no-dev --optimize=false --no-interaction --no-scripts
+          composer dump-autoload --no-dev --no-interaction --no-scripts
           php artisan key:generate --force --no-interaction --ansi
           php artisan package:discover --ansi
 
       - name: Build frontend
+        if: steps.gate.outputs.deploy == 'true'
         run: |
           set -euo pipefail
           npm ci
           npm run build
 
       - name: Migrate production database
+        if: steps.gate.outputs.deploy == 'true'
         env:
           PRODUCTION_ENV: ${{ secrets.PRODUCTION_ENV }}
         run: |
@@ -240,6 +268,11 @@ jobs:
           php artisan migrate --force --no-interaction --isolated --ansi
 
       - name: Prepare the upload tree
+        id: prepared
+        if: steps.gate.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -euo pipefail
           test ! -e .env
@@ -268,8 +301,16 @@ jobs:
           if [ "$count" -gt 40000 ]; then
             echo "::warning::This tree is large for an InfinityFree inode quota. The upload may be slow or rejected."
           fi
+          tip=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          if [ "$tip" != "$DEPLOY_SHA" ]; then
+            echo "upload=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::main moved to ${tip} while this run was building ${DEPLOY_SHA}. Not uploading."
+            exit 0
+          fi
+          echo "upload=true" >> "$GITHUB_OUTPUT"
 
       - name: Deploy over explicit FTPS
+        if: steps.prepared.outputs.upload == 'true'
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}

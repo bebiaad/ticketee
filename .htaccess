@@ -5,6 +5,13 @@
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # Public disk files. [END] stops a second pass, so this rule cannot loop.
     RewriteRule ^storage/(.*)$ /storage/app/public/$1 [END]
-    RewriteRule (.*) /public/$1 [L]
+
+    # In .htaccess, [L] starts another pass. Guard the catch-all so /public
+    # is not prefixed again, and so public/.htaccess can still route the request.
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ /public/$1 [L]
 </IfModule>
