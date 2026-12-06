@@ -1,60 +1,60 @@
 $kind: http-request
-description: ""
-url: "{{baseUrl}}/api/orders/:order"
+description: ''
+url: '{{baseUrl}}/api/orders/:order'
 method: GET
 headers:
-  Accept: application/json
+    Accept: application/json
 pathVariables:
-  - key: order
-    value: '{{orderId}}'
-    disabled: false
-    description: Order UUID
-    $type: |-
-      {
-        "type": "object",
-        "properties": {
-          "value": {
-            "type": "string",
-            "format": "uuid"
+    - key: order
+      value: '{{orderId}}'
+      disabled: false
+      description: Order UUID
+      $type: |-
+          {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "value"
+            ]
           }
-        },
-        "required": [
-          "value"
-        ]
-      }
 body:
-  type: text
-  content: ""
+    type: text
+    content: ''
 auth:
-  type: bearer
-  credentials:
-    token: "{{bearerToken}}"
+    type: bearer
+    credentials:
+        token: '{{bearerToken}}'
 scripts:
-  - type: afterResponse
-    language: text/javascript
-    code: |-
-      pm.test("Status is 200 OK", () => {
-        pm.response.to.have.status(200);
-      });
+    - type: afterResponse
+      language: text/javascript
+      code: |-
+          pm.test("Status is 200 OK", () => {
+            pm.response.to.have.status(200);
+          });
 
-      pm.test("Response is a valid order object", () => {
-        const json = pm.response.json();
-        pm.expect(json).to.have.property("id").that.is.a("string");
-        pm.expect(json).to.have.property("id_user").that.is.a("string");
-        pm.expect(json).to.have.property("id_event").that.is.a("string");
-        pm.expect(json).to.have.property("quantity").that.is.a("number");
-        pm.expect(json).to.have.property("total_harga").that.is.a("number");
-        pm.expect(json).to.have.property("status");
-        pm.expect(["pending", "paid", "cancelled"]).to.include(json.status);
-      });
+          pm.test("Response is a valid order object", () => {
+            const json = pm.response.json();
+            pm.expect(json).to.have.property("id").that.is.a("string");
+            pm.expect(json).to.have.property("id_user").that.is.a("string");
+            pm.expect(json).to.have.property("id_event").that.is.a("string");
+            pm.expect(json).to.have.property("quantity").that.is.a("number");
+            pm.expect(json).to.have.property("total_harga").that.is.a("number");
+            pm.expect(json).to.have.property("status");
+            pm.expect(["pending", "paid", "cancelled"]).to.include(json.status);
+          });
 
-      pm.test("Order ID matches requested ID", () => {
-        const json = pm.response.json();
-        const requestedId = pm.environment.get("orderId");
-        if (requestedId) {
-          pm.expect(json.id).to.equal(requestedId);
-        }
-      });
+          pm.test("Order ID matches requested ID", () => {
+            const json = pm.response.json();
+            const requestedId = pm.environment.get("orderId");
+            if (requestedId) {
+              pm.expect(json.id).to.equal(requestedId);
+            }
+          });
 settings: {}
 examples: ./.resources/Get a single order (owner only).resources/examples
 order: 3000

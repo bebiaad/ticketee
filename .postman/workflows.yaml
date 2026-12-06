@@ -4,17 +4,17 @@
 # Keep relation entries explicit and avoid duplicate pairs within the same workflow.
 # This file is declarative metadata and does not execute workflows by itself.
 workflows:
-  syncSpecToCollection:
-    - spec: ../postman/specs/ticketee-api.yaml
-      collection: ../postman/collections/Ticketee API
-      options:
-        folderStrategy: Tags
-        syncExamples: false
-        deleteOrphanedRequests: false
-  syncCollectionToSpec:
-    - spec: ../postman/specs/ticketee-api.yaml
-      collection: ../postman/collections/Ticketee API
-      options:
-        folderStrategy: Tags
-        syncExamples: false
-        deleteOrphanedRequests: false
+    syncSpecToCollection:
+        - spec: ../postman/specs/ticketee-api.yaml
+          collection: ../postman/collections/Ticketee API
+          options:
+              folderStrategy: Tags
+              syncExamples: false
+              deleteOrphanedRequests: false
+    syncCollectionToSpec:
+        - spec: ../postman/specs/ticketee-api.yaml
+          collection: ../postman/collections/Ticketee API
+          options:
+              folderStrategy: Tags
+              syncExamples: false
+              deleteOrphanedRequests: false

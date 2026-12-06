@@ -44,27 +44,27 @@ resources/js/
 
 1. Define the route in `routes/web.php`:
 
-   ```php
-   use Illuminate\Support\Facades\Route;
+    ```php
+    use Illuminate\Support\Facades\Route;
 
-   Route::inertia('/', 'welcome')->name('home');
-   ```
+    Route::inertia('/', 'welcome')->name('home');
+    ```
 
-   Or via a controller:
+    Or via a controller:
 
-   ```php
-   use App\Http\Controllers\EventController;
+    ```php
+    use App\Http\Controllers\EventController;
 
-   Route::get('/events', [EventController::class, 'index'])->name('events.index');
-   ```
+    Route::get('/events', [EventController::class, 'index'])->name('events.index');
+    ```
 
 2. Create the page component in `resources/js/pages/` (e.g. `events/index.tsx`). The string used server-side maps to the file path — `'events/index'` → `resources/js/pages/events/index.tsx`.
 
 3. Wayfinder auto-generates typed TypeScript functions for the route in `resources/js/routes/` (and controller actions in `resources/js/actions/`). Use them in React instead of hardcoding URLs:
 
-   ```tsx
-   import { route } from '@/routes'; // or import from '@/routes/events'
-   ```
+    ```tsx
+    import { route } from '@/routes'; // or import from '@/routes/events'
+    ```
 
 ## Adding a New Route
 

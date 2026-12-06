@@ -14,29 +14,29 @@
 # App: http://127.0.0.1:8000  Vite: http://127.0.0.1:5173
 
 services:
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: ticketee-app:dev
-    container_name: ticketee-app
-    ports:
-      - "${APP_PORT:-8000}:8000"
-      - "${VITE_PORT:-5173}:5173"
-    volumes:
-      - .:/var/www/html
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      # php artisan serve (via `composer run dev`) must bind all interfaces in Docker
-      SERVER_HOST: "0.0.0.0"
-      SERVER_PORT: "8000"
-      # Vite HMR / bind (read by vite.config.ts)
-      VITE_DEV_HOST: "0.0.0.0"
-      VITE_HMR_HOST: localhost
-      VITE_PORT: "${VITE_PORT:-5173}"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    tty: true
-    stdin_open: true
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        image: ticketee-app:dev
+        container_name: ticketee-app
+        ports:
+            - '${APP_PORT:-8000}:8000'
+            - '${VITE_PORT:-5173}:5173'
+        volumes:
+            - .:/var/www/html
+        env_file:
+            - path: .env
+              required: false
+        environment:
+            # php artisan serve (via `composer run dev`) must bind all interfaces in Docker
+            SERVER_HOST: '0.0.0.0'
+            SERVER_PORT: '8000'
+            # Vite HMR / bind (read by vite.config.ts)
+            VITE_DEV_HOST: '0.0.0.0'
+            VITE_HMR_HOST: localhost
+            VITE_PORT: '${VITE_PORT:-5173}'
+        extra_hosts:
+            - 'host.docker.internal:host-gateway'
+        tty: true
+        stdin_open: true
