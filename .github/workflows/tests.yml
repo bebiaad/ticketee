@@ -13,12 +13,6 @@ jobs:
   ci:
     runs-on: ubuntu-latest
 
-    env:
-      # Override .env.example Supabase placeholders so composer setup migrate works in CI.
-      DB_CONNECTION: sqlite
-      DB_DATABASE: ${{ github.workspace }}/database/database.sqlite
-      DB_URL: ''
-
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,6 +35,11 @@ jobs:
         run: touch database/database.sqlite
 
       - name: Setup Application
+        # Scope DB_* to this step only so phpunit.xml :memory: still wins during ci:check.
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ${{ github.workspace }}/database/database.sqlite
+          DB_URL: ''
         run: composer setup
 
       - name: Run CI Checks
