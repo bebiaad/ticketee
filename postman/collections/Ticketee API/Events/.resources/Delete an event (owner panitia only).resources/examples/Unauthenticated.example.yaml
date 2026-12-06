@@ -1,23 +1,23 @@
 $kind: http-example
 request:
-  url: "{{baseUrl}}/api/events/:event"
-  method: DELETE
-  headers:
-    - key: Authorization
-      value: Bearer <token>
-      description: "Added as a part of security scheme: bearer"
-  pathVariables:
-    - key: event
-      value: 756691d3-67f9-4fe1-9766-410784203e3b
-      disabled: false
-      description: Event UUID
-  body:
-    type: text
-    content: ""
+    url: '{{baseUrl}}/api/events/:event'
+    method: DELETE
+    headers:
+        - key: Authorization
+          value: Bearer <token>
+          description: 'Added as a part of security scheme: bearer'
+    pathVariables:
+        - key: event
+          value: 756691d3-67f9-4fe1-9766-410784203e3b
+          disabled: false
+          description: Event UUID
+    body:
+        type: text
+        content: ''
 response:
-  statusCode: 401
-  statusText: Unauthorized
-  body:
-    type: text
-    content: ""
+    statusCode: 401
+    statusText: Unauthorized
+    body:
+        type: text
+        content: ''
 order: 2000

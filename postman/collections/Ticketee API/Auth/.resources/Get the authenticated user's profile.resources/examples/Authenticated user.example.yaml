@@ -1,57 +1,57 @@
 $kind: http-example
 request:
-  url: "{{baseUrl}}/api/auth/me"
-  method: GET
-  headers:
-    - key: Accept
-      value: application/json
-    - key: Authorization
-      value: Bearer <token>
-      description: "Added as a part of security scheme: bearer"
-  body:
-    type: text
-    content: ""
+    url: '{{baseUrl}}/api/auth/me'
+    method: GET
+    headers:
+        - key: Accept
+          value: application/json
+        - key: Authorization
+          value: Bearer <token>
+          description: 'Added as a part of security scheme: bearer'
+    body:
+        type: text
+        content: ''
 response:
-  statusCode: 200
-  statusText: OK
-  headers:
-    Content-Type: application/json
-  body:
-    type: json
-    content: |-
-      {
-        "id": "8d8e8207-03fd-4c78-a1de-012f5089061a",
-        "nama": "Craig Herwitz",
-        "email": "craig.herwitz@kampus.ac.id",
-        "created_at": "2026-05-21T14:35:48.181Z",
-        "updated_at": "2024-06-19T17:12:50.674Z"
-      }
-    $type: |-
-      {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "8d8e8207-03fd-4c78-a1de-012f5089061a",
-            "format": "uuid"
-          },
-          "nama": {
-            "type": "string",
-            "example": "Craig Herwitz"
-          },
-          "email": {
-            "type": "string",
-            "example": "craig.herwitz@kampus.ac.id",
-            "format": "email"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      }
+    statusCode: 200
+    statusText: OK
+    headers:
+        Content-Type: application/json
+    body:
+        type: json
+        content: |-
+            {
+              "id": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+              "nama": "Craig Herwitz",
+              "email": "craig.herwitz@kampus.ac.id",
+              "created_at": "2026-05-21T14:35:48.181Z",
+              "updated_at": "2024-06-19T17:12:50.674Z"
+            }
+        $type: |-
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "8d8e8207-03fd-4c78-a1de-012f5089061a",
+                  "format": "uuid"
+                },
+                "nama": {
+                  "type": "string",
+                  "example": "Craig Herwitz"
+                },
+                "email": {
+                  "type": "string",
+                  "example": "craig.herwitz@kampus.ac.id",
+                  "format": "email"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
 order: 1000

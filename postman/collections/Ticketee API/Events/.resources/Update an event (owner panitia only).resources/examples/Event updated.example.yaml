@@ -1,159 +1,159 @@
 $kind: http-example
 request:
-  url: "{{baseUrl}}/api/events/:event"
-  method: PUT
-  headers:
-    - key: Content-Type
-      value: application/json
-    - key: Accept
-      value: application/json
-    - key: Authorization
-      value: Bearer <token>
-      description: "Added as a part of security scheme: bearer"
-  pathVariables:
-    - key: event
-      value: 756691d3-67f9-4fe1-9766-410784203e3b
-      disabled: false
-      description: Event UUID
-  body:
-    type: json
-    content: |-
-      {
-        "nama_event": "Seminar Nasional AI untuk Pendidikan",
-        "organisasi": "HIMA Teknik Informatika",
-        "kategori_event": "Seminar",
-        "lokasi": "Aula Utama",
-        "start_at": "2026-10-31T09:00:00",
-        "end_at": "2026-10-31T12:00:00",
-        "registration_close_at": "2026-10-30T23:59:59",
-        "harga_tiket": 35000,
-        "quota_tiket": 100,
-        "img_poster": "/images/TemplateThumbnailImage.jpg",
-        "deskripsi_event": "Seminar nasional yang membahas peran dan penerapan kecerdasan buatan dalam dunia pendidikan.",
-        "status": "draft"
-      }
+    url: '{{baseUrl}}/api/events/:event'
+    method: PUT
+    headers:
+        - key: Content-Type
+          value: application/json
+        - key: Accept
+          value: application/json
+        - key: Authorization
+          value: Bearer <token>
+          description: 'Added as a part of security scheme: bearer'
+    pathVariables:
+        - key: event
+          value: 756691d3-67f9-4fe1-9766-410784203e3b
+          disabled: false
+          description: Event UUID
+    body:
+        type: json
+        content: |-
+            {
+              "nama_event": "Seminar Nasional AI untuk Pendidikan",
+              "organisasi": "HIMA Teknik Informatika",
+              "kategori_event": "Seminar",
+              "lokasi": "Aula Utama",
+              "start_at": "2026-10-31T09:00:00",
+              "end_at": "2026-10-31T12:00:00",
+              "registration_close_at": "2026-10-30T23:59:59",
+              "harga_tiket": 35000,
+              "quota_tiket": 100,
+              "img_poster": "/images/TemplateThumbnailImage.jpg",
+              "deskripsi_event": "Seminar nasional yang membahas peran dan penerapan kecerdasan buatan dalam dunia pendidikan.",
+              "status": "draft"
+            }
 response:
-  statusCode: 200
-  statusText: OK
-  headers:
-    Content-Type: application/json
-  body:
-    type: json
-    content: |-
-      {
-        "id": "756691d3-67f9-4fe1-9766-410784203e3b",
-        "id_user": "593f9888-1755-4f09-9322-7dc88b71f05e",
-        "nama_event": "Seminar Nasional AI untuk Pendidikan",
-        "organisasi": "HIMA Teknik Informatika",
-        "kategori_event": "Seminar",
-        "img_poster": "/images/TemplateThumbnailImage.jpg",
-        "lokasi": "Aula Utama",
-        "start_at": "2026-10-31T09:00:00",
-        "end_at": "2026-10-31T12:00:00",
-        "registration_close_at": "2026-10-30T23:59:59",
-        "deskripsi_event": "Seminar nasional yang membahas peran dan penerapan kecerdasan buatan dalam dunia pendidikan.",
-        "harga_tiket": 35000,
-        "quota_tiket": 100,
-        "tiket_terjual": 78,
-        "status": "published",
-        "created_at": "2003-07-09T10:51:07.891Z",
-        "updated_at": "1999-08-26T16:56:04.037Z"
-      }
-    $type: |-
-      {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "756691d3-67f9-4fe1-9766-410784203e3b",
-            "format": "uuid"
-          },
-          "id_user": {
-            "type": "string",
-            "example": "593f9888-1755-4f09-9322-7dc88b71f05e",
-            "description": "UUID of the organiser (panitia)",
-            "format": "uuid"
-          },
-          "nama_event": {
-            "type": "string",
-            "example": "Seminar Nasional AI untuk Pendidikan"
-          },
-          "organisasi": {
-            "type": "string",
-            "example": "HIMA Teknik Informatika"
-          },
-          "kategori_event": {
-            "type": "string",
-            "enum": [
-              "Seminar",
-              "Workshop",
-              "Bazar",
-              "Konser",
-              "Talkshow",
-              "Kompetisi"
-            ],
-            "example": "Seminar"
-          },
-          "img_poster": {
-            "type": "string",
-            "example": "/images/TemplateThumbnailImage.jpg",
-            "description": "Relative URL to the event poster image"
-          },
-          "lokasi": {
-            "type": "string",
-            "example": "Aula Utama"
-          },
-          "start_at": {
-            "type": "string",
-            "example": "2026-10-31T09:00:00",
-            "format": "date-time"
-          },
-          "end_at": {
-            "type": "string",
-            "example": "2026-10-31T12:00:00",
-            "format": "date-time"
-          },
-          "registration_close_at": {
-            "type": "string",
-            "example": "2026-10-30T23:59:59",
-            "format": "date-time"
-          },
-          "deskripsi_event": {
-            "type": "string",
-            "example": "Seminar nasional yang membahas peran dan penerapan kecerdasan buatan dalam dunia pendidikan."
-          },
-          "harga_tiket": {
-            "type": "integer",
-            "example": 35000,
-            "description": "Ticket price in IDR (0 = free)"
-          },
-          "quota_tiket": {
-            "type": "integer",
-            "example": 100,
-            "description": "Total ticket quota"
-          },
-          "tiket_terjual": {
-            "type": "integer",
-            "example": 78,
-            "description": "Number of tickets sold"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "draft",
-              "published",
-              "cancelled"
-            ],
-            "example": "published"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      }
+    statusCode: 200
+    statusText: OK
+    headers:
+        Content-Type: application/json
+    body:
+        type: json
+        content: |-
+            {
+              "id": "756691d3-67f9-4fe1-9766-410784203e3b",
+              "id_user": "593f9888-1755-4f09-9322-7dc88b71f05e",
+              "nama_event": "Seminar Nasional AI untuk Pendidikan",
+              "organisasi": "HIMA Teknik Informatika",
+              "kategori_event": "Seminar",
+              "img_poster": "/images/TemplateThumbnailImage.jpg",
+              "lokasi": "Aula Utama",
+              "start_at": "2026-10-31T09:00:00",
+              "end_at": "2026-10-31T12:00:00",
+              "registration_close_at": "2026-10-30T23:59:59",
+              "deskripsi_event": "Seminar nasional yang membahas peran dan penerapan kecerdasan buatan dalam dunia pendidikan.",
+              "harga_tiket": 35000,
+              "quota_tiket": 100,
+              "tiket_terjual": 78,
+              "status": "published",
+              "created_at": "2003-07-09T10:51:07.891Z",
+              "updated_at": "1999-08-26T16:56:04.037Z"
+            }
+        $type: |-
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "756691d3-67f9-4fe1-9766-410784203e3b",
+                  "format": "uuid"
+                },
+                "id_user": {
+                  "type": "string",
+                  "example": "593f9888-1755-4f09-9322-7dc88b71f05e",
+                  "description": "UUID of the organiser (panitia)",
+                  "format": "uuid"
+                },
+                "nama_event": {
+                  "type": "string",
+                  "example": "Seminar Nasional AI untuk Pendidikan"
+                },
+                "organisasi": {
+                  "type": "string",
+                  "example": "HIMA Teknik Informatika"
+                },
+                "kategori_event": {
+                  "type": "string",
+                  "enum": [
+                    "Seminar",
+                    "Workshop",
+                    "Bazar",
+                    "Konser",
+                    "Talkshow",
+                    "Kompetisi"
+                  ],
+                  "example": "Seminar"
+                },
+                "img_poster": {
+                  "type": "string",
+                  "example": "/images/TemplateThumbnailImage.jpg",
+                  "description": "Relative URL to the event poster image"
+                },
+                "lokasi": {
+                  "type": "string",
+                  "example": "Aula Utama"
+                },
+                "start_at": {
+                  "type": "string",
+                  "example": "2026-10-31T09:00:00",
+                  "format": "date-time"
+                },
+                "end_at": {
+                  "type": "string",
+                  "example": "2026-10-31T12:00:00",
+                  "format": "date-time"
+                },
+                "registration_close_at": {
+                  "type": "string",
+                  "example": "2026-10-30T23:59:59",
+                  "format": "date-time"
+                },
+                "deskripsi_event": {
+                  "type": "string",
+                  "example": "Seminar nasional yang membahas peran dan penerapan kecerdasan buatan dalam dunia pendidikan."
+                },
+                "harga_tiket": {
+                  "type": "integer",
+                  "example": 35000,
+                  "description": "Ticket price in IDR (0 = free)"
+                },
+                "quota_tiket": {
+                  "type": "integer",
+                  "example": 100,
+                  "description": "Total ticket quota"
+                },
+                "tiket_terjual": {
+                  "type": "integer",
+                  "example": 78,
+                  "description": "Number of tickets sold"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "published",
+                    "cancelled"
+                  ],
+                  "example": "published"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
 order: 1000

@@ -1,23 +1,23 @@
 $kind: http-example
 request:
-  url: "{{baseUrl}}/api/orders/:order"
-  method: GET
-  headers:
-    - key: Authorization
-      value: Bearer <token>
-      description: "Added as a part of security scheme: bearer"
-  pathVariables:
-    - key: order
-      value: c3d4e5f6-0000-0000-0000-000000000001
-      disabled: false
-      description: Order UUID
-  body:
-    type: text
-    content: ""
+    url: '{{baseUrl}}/api/orders/:order'
+    method: GET
+    headers:
+        - key: Authorization
+          value: Bearer <token>
+          description: 'Added as a part of security scheme: bearer'
+    pathVariables:
+        - key: order
+          value: c3d4e5f6-0000-0000-0000-000000000001
+          disabled: false
+          description: Order UUID
+    body:
+        type: text
+        content: ''
 response:
-  statusCode: 401
-  statusText: Unauthorized
-  body:
-    type: text
-    content: ""
+    statusCode: 401
+    statusText: Unauthorized
+    body:
+        type: text
+        content: ''
 order: 2000

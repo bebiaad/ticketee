@@ -1,20 +1,20 @@
 $kind: collection
 description: |
-  REST API for the Ticketee event ticketing platform.
+    REST API for the Ticketee event ticketing platform.
 
-  This spec documents the API surface that would be exposed when the application
-  moves to a decoupled architecture (separate frontend / backend). All endpoints
-  currently served by Laravel + Inertia.js are represented here as JSON REST
-  endpoints.
+    This spec documents the API surface that would be exposed when the application
+    moves to a decoupled architecture (separate frontend / backend). All endpoints
+    currently served by Laravel + Inertia.js are represented here as JSON REST
+    endpoints.
 
-  ## Authentication
-  Protected endpoints require a Bearer token obtained from `POST /auth/login`.
-  Pass it as `Authorization: Bearer <token>`.
+    ## Authentication
+    Protected endpoints require a Bearer token obtained from `POST /auth/login`.
+    Pass it as `Authorization: Bearer <token>`.
 
-  ## Roles
-  | Role | Description |
-  |------|-------------|
-  | `peserta` | Attendee — can browse events, purchase tickets, view their own orders |
-  | `panitia` | Organiser — can create/manage their own events and view check-in data |
+    ## Roles
+    | Role | Description |
+    |------|-------------|
+    | `peserta` | Attendee — can browse events, purchase tickets, view their own orders |
+    | `panitia` | Organiser — can create/manage their own events and view check-in data |
 variables:
-  baseUrl: "{{baseUrl}}"
+    baseUrl: '{{baseUrl}}'
