@@ -87,7 +87,6 @@ class DokuWebhookController extends Controller
 
                 $order = Order::query()
                     ->where('invoice_number', $invoiceNumber)
-                    ->lockForUpdate()
                     ->first();
 
                 if ($order === null || $order->status === OrderStatus::Paid) {
@@ -95,6 +94,8 @@ class DokuWebhookController extends Controller
                 }
 
                 $channel = (string) data_get($payload, 'channel.id', data_get($payload, 'channel.name', 'QRIS'));
+                // MarkOrderPaid locks the order; DOKU SUCCESS remains source of truth
+                // even after local cancel when quota still allows fulfillment.
                 $markOrderPaid->handle($order, $channel !== '' ? $channel : 'QRIS');
             });
         } catch (Throwable $exception) {

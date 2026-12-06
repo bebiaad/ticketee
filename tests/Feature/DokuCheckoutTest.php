@@ -60,12 +60,17 @@ test('creating a paid checkout order redirects to the DOKU payment url', functio
     $profile = makeProfile();
 
     actingAsSupabaseUser($profile)
+        ->withHeaders([
+            'X-Inertia' => 'true',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])
         ->post(route('events.checkout.store', $event), [
             'tickets' => [
                 ['name' => 'Aisyah Putri', 'email' => 'aisyah@kampus.ac.id'],
             ],
         ])
-        ->assertRedirect('https://sandbox.doku.com/checkout-link-v2/token-123');
+        ->assertStatus(409)
+        ->assertHeader('X-Inertia-Location', 'https://sandbox.doku.com/checkout-link-v2/token-123');
 
     $order = Order::query()->sole();
 

@@ -50,7 +50,7 @@ class CreateCheckoutOrder
         $amount = $event->harga_tiket * $quantity;
         $isFree = $amount === 0;
 
-        return DB::transaction(function () use ($user, $event, $tickets, $quantity, $amount, $isFree) {
+        $order = DB::transaction(function () use ($user, $event, $tickets, $quantity, $amount, $isFree) {
             $lockedEvent = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             $held = Order::query()
                 ->where('event_id', $lockedEvent->id)
@@ -69,7 +69,7 @@ class CreateCheckoutOrder
                 ]);
             }
 
-            $order = Order::create([
+            $created = Order::create([
                 'invoice_number' => $this->uniqueInvoiceNumber(),
                 'return_token' => Str::random(64),
                 'user_id' => $user->id,
@@ -85,7 +85,7 @@ class CreateCheckoutOrder
             ]);
 
             foreach ($tickets as $ticket) {
-                $order->tickets()->create([
+                $created->tickets()->create([
                     'name' => trim($ticket['name']),
                     'email' => trim($ticket['email']),
                     'status' => $isFree ? 'E-tiket terkirim' : 'Menunggu pembayaran',
@@ -93,41 +93,45 @@ class CreateCheckoutOrder
             }
 
             if ($isFree) {
-                $this->issueOrderTickets->handle($order);
+                $this->issueOrderTickets->handle($created);
                 $lockedEvent->increment('tiket_terjual', $quantity);
-
-                return ['order' => $order->fresh(['tickets']), 'payment_url' => null];
             }
 
-            $eventName = (string) ($lockedEvent->detail['nama_event'] ?? 'Tiket event');
+            return $created->fresh(['tickets']);
+        });
 
-            try {
-                $session = $this->doku->createPayment($order, $user, $eventName);
-            } catch (RuntimeException $exception) {
-                $order->update([
-                    'status' => OrderStatus::Failed,
-                    'method' => 'QRIS',
-                ]);
+        if ($isFree) {
+            return ['order' => $order, 'payment_url' => null];
+        }
 
-                throw ValidationException::withMessages([
-                    'payment' => 'Gagal membuat sesi pembayaran DOKU. Coba lagi sebentar.',
-                ]);
-            }
+        $eventName = (string) ($event->detail['nama_event'] ?? 'Tiket event');
 
+        try {
+            $session = $this->doku->createPayment($order, $user, $eventName);
+        } catch (RuntimeException) {
             $order->update([
+                'status' => OrderStatus::Failed,
                 'method' => 'QRIS',
-                'doku_request_id' => $session['request_id'],
-                'doku_token_id' => $session['token_id'],
-                'doku_payment_url' => $session['payment_url'],
-                'doku_expired_date' => $session['expired_date'],
-                'doku_session' => $session['raw'],
             ]);
 
-            return [
-                'order' => $order->fresh(['tickets']),
-                'payment_url' => $session['payment_url'],
-            ];
-        });
+            throw ValidationException::withMessages([
+                'payment' => 'Gagal membuat sesi pembayaran DOKU. Coba lagi sebentar.',
+            ]);
+        }
+
+        $order->update([
+            'method' => 'QRIS',
+            'doku_request_id' => $session['request_id'],
+            'doku_token_id' => $session['token_id'],
+            'doku_payment_url' => $session['payment_url'],
+            'doku_expired_date' => $session['expired_date'],
+            'doku_session' => $session['raw'],
+        ]);
+
+        return [
+            'order' => $order->fresh(['tickets']),
+            'payment_url' => $session['payment_url'],
+        ];
     }
 
     private function uniqueInvoiceNumber(): string

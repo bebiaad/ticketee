@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Services\Orders\CancelOrder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
@@ -73,16 +74,10 @@ class DokuPaymentController extends Controller
         ]);
     }
 
-    public function cancel(Request $request): RedirectResponse
+    public function cancel(Request $request, CancelOrder $cancelOrder): RedirectResponse
     {
         $order = $this->resolveSignedOrder($request);
-
-        if ($order->status->isOpen()) {
-            $order->update([
-                'status' => OrderStatus::Cancelled,
-                'cancelled_at' => now(),
-            ]);
-        }
+        $cancelOrder->handle($order);
 
         return redirect()->route('events.show', $order->event_id)
             ->with('status', 'Pembayaran dibatalkan. Kamu bisa memesan lagi kapan saja.');

@@ -7,12 +7,14 @@ use App\Http\Requests\StoreCheckoutOrderRequest;
 use App\Models\Event;
 use App\Models\Order;
 use App\Models\Profile;
+use App\Services\Orders\CancelOrder;
 use App\Services\Orders\CreateCheckoutOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class CheckoutController extends Controller
 {
@@ -28,7 +30,7 @@ class CheckoutController extends Controller
         StoreCheckoutOrderRequest $request,
         Event $event,
         CreateCheckoutOrder $createCheckoutOrder,
-    ): RedirectResponse {
+    ): RedirectResponse|SymfonyResponse {
         /** @var Profile $user */
         $user = $request->user();
 
@@ -41,7 +43,7 @@ class CheckoutController extends Controller
         $order = $result['order'];
 
         if ($result['payment_url']) {
-            return redirect()->away($result['payment_url']);
+            return Inertia::location($result['payment_url']);
         }
 
         return redirect()->route('events.success', [
@@ -76,15 +78,12 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function cancel(Request $request, Event $event): RedirectResponse
+    public function cancel(Request $request, Event $event, CancelOrder $cancelOrder): RedirectResponse
     {
         $order = $this->findOwnedOrder($request, $event->id, (string) $request->query('order'));
 
-        if ($order?->status->isOpen()) {
-            $order->update([
-                'status' => OrderStatus::Cancelled,
-                'cancelled_at' => now(),
-            ]);
+        if ($order !== null) {
+            $cancelOrder->handle($order);
         }
 
         return redirect()->route('events.show', $event)
