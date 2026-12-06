@@ -284,6 +284,15 @@ jobs:
           if ($values['DB_SSLMODE'] !== 'verify-full') {
               $fail('DB_SSLMODE must be verify-full so the database certificate and hostname are checked.');
           }
+          if (($values['DB_SSLROOTCERT'] ?? '') === '') {
+              $values['DB_SSLROOTCERT'] = 'system';
+              if (preg_match('/^DB_SSLROOTCERT=.*$/m', $raw) === 1) {
+                  $raw = preg_replace('/^DB_SSLROOTCERT=.*$/m', 'DB_SSLROOTCERT=system', $raw) ?? $raw;
+              } else {
+                  $raw .= "DB_SSLROOTCERT=system\n";
+              }
+              fwrite(STDERR, "DB_SSLROOTCERT was empty. Using the operating system trust store.\n");
+          }
           if (str_contains($values['DB_HOST'], 'your-project-ref') || str_contains($values['DB_USERNAME'], 'your-project-ref')) {
               $fail('DB_HOST and DB_USERNAME still use the example placeholder.');
           }
