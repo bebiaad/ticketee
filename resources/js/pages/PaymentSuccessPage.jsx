@@ -55,6 +55,7 @@ function PageLayout({
 export default function PaymentSuccessPage({
     event: eventId,
     orderId = null,
+    order: serverOrder = null,
     dashboard = false,
 }) {
     const { user } = useAuth();
@@ -65,13 +66,15 @@ export default function PaymentSuccessPage({
     }).url;
     const loginPath = loginPage({ query: { redirect: successPath } }).url;
     const storedOrder = orderId ? getOrderById(orderId) : null;
+    const candidate = serverOrder ?? storedOrder;
     const order =
         user &&
-        storedOrder?.id_user === user.id &&
-        storedOrder.event_id === eventId &&
-        storedOrder.status === 'sukses' &&
-        Array.isArray(storedOrder.tickets)
-            ? storedOrder
+        candidate?.id_user === user.id &&
+        candidate.event_id === eventId &&
+        (candidate.status === 'sukses' ||
+            candidate.payment_status === 'paid') &&
+        Array.isArray(candidate.tickets)
+            ? candidate
             : null;
 
     useEffect(() => {

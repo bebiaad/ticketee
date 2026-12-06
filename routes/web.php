@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\DokuPaymentController;
+use App\Http\Controllers\DokuWebhookController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Http\Request;
@@ -45,24 +48,39 @@ Route::middleware('auth')->group(function () {
     Route::post('/event-saya', [EventController::class, 'store'])->name('events.store');
     Route::put('/event-saya/{event}', [EventController::class, 'update'])->whereUuid('event')->name('events.update');
     Route::delete('/event-saya/{event}', [EventController::class, 'destroy'])->whereUuid('event')->name('events.destroy');
+
+    Route::post('/events/{event}/checkout', [CheckoutController::class, 'store'])
+        ->whereUuid('event')
+        ->middleware('throttle:20,1')
+        ->name('events.checkout.store');
+
+    Route::post('/events/{event}/checkout/cancel', [CheckoutController::class, 'cancel'])
+        ->whereUuid('event')
+        ->name('events.checkout.cancel');
+
+    Route::get('/orders/{order}/status', [CheckoutController::class, 'status'])
+        ->whereUuid('order')
+        ->name('orders.status');
 });
 
-Route::get('/events/{event}/checkout', fn (Request $request, string $event) => Inertia::render('EventCheckoutPage', [
-    'event' => $event,
-    'quantity' => max(1, (int) $request->query('quantity', 1)),
-]))->name('events.checkout');
+Route::get('/events/{event}/checkout', [CheckoutController::class, 'show'])
+    ->name('events.checkout');
 
-Route::get('/events/{event}/checkout/payment', fn (Request $request, string $event) => Inertia::render('PaymentPage', [
-    'eventId' => $event,
-    'orderId' => $request->query('order'),
-    'dashboard' => $request->boolean('dashboard'),
-]))->name('events.payment');
+Route::get('/events/{event}/checkout/payment', [CheckoutController::class, 'payment'])
+    ->name('events.payment');
 
-Route::get('/events/{event}/checkout/success', fn (Request $request, string $event) => Inertia::render('PaymentSuccessPage', [
-    'event' => $event,
-    'orderId' => $request->query('order'),
-    'dashboard' => $request->boolean('dashboard'),
-]))->name('events.success');
+Route::get('/events/{event}/checkout/success', [CheckoutController::class, 'success'])
+    ->name('events.success');
+
+Route::get('/payments/doku/return', [DokuPaymentController::class, 'returning'])
+    ->name('payments.doku.return');
+
+Route::get('/payments/doku/cancel', [DokuPaymentController::class, 'cancel'])
+    ->name('payments.doku.cancel');
+
+Route::post('/webhooks/doku', DokuWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('webhooks.doku');
 
 Route::inertia('/event-saya/buat', 'EventFormPage')->name('events.create');
 
