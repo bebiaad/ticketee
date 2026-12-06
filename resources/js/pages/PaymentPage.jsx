@@ -9,18 +9,22 @@ import OrganizerLayout, {
     organizerPrimary,
 } from '@/components/OrganizerLayout';
 import { formatPrice } from '@/lib/event';
-import {
-    cancelOrder,
-    confirmOrder,
-    formatPaidAt,
-    getOrderById,
-} from '@/lib/order';
+import { formatPaidAt, getOrderById } from '@/lib/order';
 import { getEvents } from '@/lib/organizer-events';
 import { login } from '@/routes';
+import { cancel as cancelCheckout } from '@/actions/App/Http/Controllers/CheckoutController';
 import { index as events, payment, show, success } from '@/routes/events';
 import { index as orders } from '@/routes/orders';
 
-export default function PaymentPage({ eventId, orderId, dashboard }) {
+export default function PaymentPage({
+    eventId,
+    orderId,
+    order: serverOrder = null,
+    dashboard = false,
+    pendingPayment = false,
+    pollUrl = null,
+    requiresLogin = false,
+}) {
     const { user } = useAuth();
     const url = payment(eventId, {
         query: { order: orderId, dashboard: dashboard ? 1 : undefined },
@@ -28,8 +32,8 @@ export default function PaymentPage({ eventId, orderId, dashboard }) {
     const loginUrl = login({ query: { redirect: url } }).url;
 
     useEffect(() => {
-        if (!dashboard && !user) router.visit(loginUrl);
-    }, [dashboard, user, loginUrl]);
+        if (!dashboard && !user && !requiresLogin) router.visit(loginUrl);
+    }, [dashboard, user, loginUrl, requiresLogin]);
 
     if (dashboard) {
         return (
@@ -40,6 +44,9 @@ export default function PaymentPage({ eventId, orderId, dashboard }) {
                         user={account}
                         eventId={eventId}
                         orderId={orderId}
+                        serverOrder={serverOrder}
+                        pendingPayment={pendingPayment}
+                        pollUrl={pollUrl}
                         dashboard
                     />
                 )}
@@ -58,6 +65,16 @@ export default function PaymentPage({ eventId, orderId, dashboard }) {
                         user={user}
                         eventId={eventId}
                         orderId={orderId}
+                        serverOrder={serverOrder}
+                        pendingPayment={pendingPayment}
+                        pollUrl={pollUrl}
+                    />
+                ) : requiresLogin && serverOrder ? (
+                    <GuestPendingPayment
+                        eventId={eventId}
+                        orderId={orderId}
+                        order={serverOrder}
+                        loginUrl={loginUrl}
                     />
                 ) : (
                     <p>Mengalihkan ke halaman masuk...</p>
@@ -68,10 +85,48 @@ export default function PaymentPage({ eventId, orderId, dashboard }) {
     );
 }
 
-function PaymentContent({ user, eventId, orderId, dashboard }) {
-    const [error, setError] = useState('');
+function GuestPendingPayment({ eventId, orderId, order, loginUrl }) {
     const event = getEvents().find((item) => item.id === eventId);
-    const order = getOrderById(orderId);
+
+    return (
+        <section className={organizerPanel + ' mx-auto max-w-lg space-y-4'}>
+            <h1 className="text-xl font-bold">Pembayaran diproses</h1>
+            <p className="text-sm text-slate-600">
+                Pesanan {orderId}
+                {event ? ` untuk ${event.nama_event}` : ''} menunggu konfirmasi
+                dari DOKU. Masuk ke akun pemilik pesanan untuk melihat detail
+                lengkap.
+            </p>
+            <p className="text-sm text-slate-700">
+                Total:{' '}
+                <span className="font-semibold">
+                    {formatPrice(order.total)}
+                </span>
+            </p>
+            <Link
+                href={loginUrl}
+                className={organizerPrimary + ' inline-flex justify-center'}
+            >
+                Masuk untuk melihat detail
+            </Link>
+        </section>
+    );
+}
+
+function PaymentContent({
+    user,
+    eventId,
+    orderId,
+    serverOrder,
+    pendingPayment,
+    pollUrl,
+    dashboard,
+}) {
+    const [error, setError] = useState('');
+    const [order, setOrder] = useState(
+        () => serverOrder ?? getOrderById(orderId),
+    );
+    const event = getEvents().find((item) => item.id === eventId);
     const destination = success(eventId, {
         query: { order: orderId, dashboard: dashboard ? 1 : undefined },
     });
@@ -79,42 +134,98 @@ function PaymentContent({ user, eventId, orderId, dashboard }) {
     const available =
         event && order?.id_user === user.id && order.event_id === eventId;
 
-    function confirm() {
-        try {
-            confirmOrder({ orderId, eventId, user });
-            router.visit(destination);
-        } catch (failure) {
-            setError(failure.message);
+    useEffect(() => {
+        if (serverOrder) {
+            setOrder(serverOrder);
         }
+    }, [serverOrder]);
+
+    useEffect(() => {
+        if (
+            !pollUrl ||
+            order?.payment_status === 'paid' ||
+            order?.status === 'sukses'
+        ) {
+            return undefined;
+        }
+
+        const timer = window.setInterval(async () => {
+            try {
+                const response = await fetch(pollUrl, {
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin',
+                });
+
+                if (!response.ok) {
+                    return;
+                }
+
+                const payload = await response.json();
+                if (payload?.order) {
+                    setOrder(payload.order);
+                    if (
+                        payload.order.payment_status === 'paid' ||
+                        payload.order.status === 'sukses'
+                    ) {
+                        router.visit(destination);
+                    }
+                }
+            } catch {
+                // Keep waiting for the webhook; network blips are fine.
+            }
+        }, 3000);
+
+        return () => window.clearInterval(timer);
+    }, [pollUrl, order?.payment_status, order?.status, destination]);
+
+    function resumePayment() {
+        if (order?.doku_payment_url) {
+            window.location.assign(order.doku_payment_url);
+            return;
+        }
+
+        setError('Sesi pembayaran DOKU tidak tersedia. Buat pesanan baru.');
     }
 
     function cancel() {
         if (!window.confirm('Batalkan pesanan ini?')) return;
-        try {
-            cancelOrder({ orderId, eventId, user });
-            router.visit(back);
-        } catch (failure) {
-            setError(failure.message);
-        }
+
+        router.post(
+            cancelCheckout.url(eventId, { query: { order: orderId } }),
+            {},
+            {
+                onError: () => setError('Pesanan ini tidak dapat dibatalkan.'),
+            },
+        );
     }
 
-    if (!available || order.status !== 'pending') {
+    if (
+        !available ||
+        (order.status !== 'pending' &&
+            order.payment_status !== 'pending_payment')
+    ) {
         return (
             <section className={organizerPanel + ' space-y-3'}>
                 <h1 className="text-xl font-bold">
-                    {available && order.status === 'sukses'
+                    {available &&
+                    (order.status === 'sukses' ||
+                        order.payment_status === 'paid')
                         ? 'Pesanan sudah dibayar'
                         : 'Pembayaran tidak tersedia'}
                 </h1>
                 <Link
                     className="inline-block text-blue-700"
                     href={
-                        available && order.status === 'sukses'
+                        available &&
+                        (order.status === 'sukses' ||
+                            order.payment_status === 'paid')
                             ? destination
                             : back
                     }
                 >
-                    {available && order.status === 'sukses'
+                    {available &&
+                    (order.status === 'sukses' ||
+                        order.payment_status === 'paid')
                         ? 'Lihat pesanan'
                         : 'Kembali'}
                 </Link>
@@ -143,19 +254,21 @@ function PaymentContent({ user, eventId, orderId, dashboard }) {
             <header>
                 <h1 className="text-[26px] font-bold">Pembayaran</h1>
                 <p className="text-sm text-slate-600">
-                    Simulasi pembayaran QRIS untuk pesanan ini.
+                    {pendingPayment
+                        ? 'Menunggu konfirmasi pembayaran dari DOKU. Halaman ini diperbarui otomatis.'
+                        : 'Selesaikan pembayaran QRIS di halaman DOKU Checkout.'}
                 </p>
             </header>
             <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,30%)]">
                 <div className="min-w-0 space-y-5">
                     <section className={organizerPanel}>
-                        <h2 className="font-bold">Bayar dengan QRIS</h2>
+                        <h2 className="font-bold">Bayar dengan QRIS (DOKU)</h2>
                         <div className="mt-4 flex flex-wrap items-center gap-5">
                             <div
                                 className="grid size-[175px] shrink-0 place-items-center rounded-xl border-4 border-dashed border-slate-300 bg-slate-50 text-center font-bold text-slate-700"
-                                aria-label="Panel QRIS simulasi"
+                                aria-label="Panel pembayaran DOKU"
                             >
-                                QRIS DEMO
+                                DOKU QRIS
                             </div>
                             <div className="min-w-0">
                                 <p className="text-sm text-slate-600">
@@ -165,8 +278,8 @@ function PaymentContent({ user, eventId, orderId, dashboard }) {
                                     {formatPrice(order.total)}
                                 </p>
                                 <p className="mt-2 text-sm text-slate-600">
-                                    Gunakan tombol konfirmasi untuk
-                                    menyelesaikan simulasi.
+                                    Pembayaran diproses di DOKU. Setelah
+                                    berhasil, e-tiket terbit otomatis.
                                 </p>
                             </div>
                         </div>
@@ -225,11 +338,13 @@ function PaymentContent({ user, eventId, orderId, dashboard }) {
                         )}
                         <button
                             type="button"
-                            disabled={expired}
-                            onClick={confirm}
+                            disabled={expired || !order.doku_payment_url}
+                            onClick={resumePayment}
                             className={organizerPrimary + ' w-full'}
                         >
-                            Konfirmasi pembayaran demo
+                            {pendingPayment
+                                ? 'Lanjut bayar di DOKU'
+                                : 'Bayar dengan DOKU'}
                         </button>
                     </section>
                     <button
