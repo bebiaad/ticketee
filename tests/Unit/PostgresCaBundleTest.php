@@ -1,6 +1,9 @@
 <?php
 
 use App\Providers\AppServiceProvider;
+use Tests\TestCase;
+
+uses(TestCase::class);
 
 test('postgres system trust store uses an installed CA bundle', function () {
     config(['database.connections.pgsql.sslrootcert' => 'system']);
