@@ -1,10 +1,12 @@
 import { create as createEvent } from '@/routes/events';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import EventCard from '@/components/EventCard';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
 import homeData from '@/data/home.json';
 import { getPublishedEvents } from '@/lib/event';
+import { exploreUrl } from '@/lib/explore-query';
 import { index as eventsIndex } from '@/routes/events';
 
 const steps = [
@@ -34,7 +36,34 @@ const steps = [
     },
 ];
 
+const categoryNames = homeData.categories.map((category) => category.name);
+
 export default function Home() {
+    const [search, setSearch] = useState('');
+    const [category, setCategory] = useState('');
+
+    function goToExplore({
+        nextSearch = search,
+        nextCategory = category,
+    } = {}) {
+        router.get(
+            exploreUrl({
+                search: nextSearch,
+                category: nextCategory || 'Semua',
+            }),
+        );
+    }
+
+    function handleSearchSubmit(event) {
+        event.preventDefault();
+        goToExplore();
+    }
+
+    function handleCategoryClick(name) {
+        setCategory(name);
+        goToExplore({ nextCategory: name });
+    }
+
     return (
         <>
             <Head title="Beranda" />
@@ -61,12 +90,12 @@ export default function Home() {
                             </p>
 
                             <div className="mt-8 flex flex-wrap gap-3">
-                                <a
-                                    href="#event"
+                                <Link
+                                    href={eventsIndex()}
                                     className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
                                 >
                                     Jelajahi Event
-                                </a>
+                                </Link>
                                 <Link
                                     href={createEvent()}
                                     className="rounded-lg border border-blue-200 bg-white px-6 py-3 text-sm font-semibold text-blue-600 transition hover:border-blue-300 hover:bg-blue-50"
@@ -89,7 +118,10 @@ export default function Home() {
 
                 {/* Search */}
                 <div className="relative z-10 mx-auto -mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_20px_45px_-25px_rgba(15,39,71,0.55)] lg:flex-row lg:items-center">
+                    <form
+                        onSubmit={handleSearchSubmit}
+                        className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_20px_45px_-25px_rgba(15,39,71,0.55)] lg:flex-row lg:items-center"
+                    >
                         <label className="flex flex-1 items-center gap-3 px-3 py-2">
                             <span className="sr-only">Cari event</span>
                             <svg
@@ -108,29 +140,39 @@ export default function Home() {
                             </svg>
                             <input
                                 type="search"
+                                value={search}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
                                 placeholder="Cari event, organisasi, atau lokasi"
                                 className="w-full min-w-0 bg-transparent text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none"
                             />
                         </label>
 
                         <div className="flex flex-wrap items-center gap-2">
-                            {homeData.filters.map((filter) => (
+                            {categoryNames.map((name) => (
                                 <button
-                                    key={filter}
+                                    key={name}
                                     type="button"
-                                    className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
+                                    onClick={() => handleCategoryClick(name)}
+                                    aria-pressed={category === name}
+                                    className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
+                                        category === name
+                                            ? 'border-[#0F2747] bg-[#0F2747] text-white'
+                                            : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                                    }`}
                                 >
-                                    {filter}
+                                    {name}
                                 </button>
                             ))}
                             <button
-                                type="button"
+                                type="submit"
                                 className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
                             >
                                 Cari
                             </button>
                         </div>
-                    </div>
+                    </form>
                 </div>
 
                 {/* Events */}
