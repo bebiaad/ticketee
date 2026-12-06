@@ -277,8 +277,9 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           port: 21
-          # InfinityFree's certificate chain is often incomplete. Traffic is still encrypted.
-          security: loose
+          # Require a trusted CA and a certificate that matches FTP_SERVER.
+          # loose sets Node rejectUnauthorized to false and would accept an intercepted certificate.
+          security: strict
           local-dir: ./
           server-dir: ${{ steps.target.outputs.dir }}
           dangerous-clean-slate: false
