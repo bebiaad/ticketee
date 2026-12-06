@@ -161,6 +161,31 @@ test('DOKU SUCCESS fails safely without overselling when quota is gone', functio
         ->and($order->tickets()->whereNotNull('code')->count())->toBe(0);
 });
 
+test('cancelled SUCCESS does not steal seats from other live pending holds', function () {
+    makeProfile();
+    $event = lifecycleEvent(['quota_tiket' => 1]);
+
+    $activeHold = lifecycleOrder($event, [
+        'invoice_number' => 'ORD-2612-HOLD',
+        'payment_due_at' => now()->addHour(),
+        'status' => OrderStatus::PendingPayment,
+    ]);
+
+    $cancelled = lifecycleOrder($event, [
+        'invoice_number' => 'ORD-2612-CANC',
+        'payment_due_at' => now()->subHour(),
+        'status' => OrderStatus::Cancelled,
+        'cancelled_at' => now()->subMinutes(5),
+    ]);
+
+    postLifecycleWebhook($cancelled, 'steal-hold');
+
+    expect($cancelled->fresh()->status)->toBe(OrderStatus::Failed)
+        ->and($activeHold->fresh()->status)->toBe(OrderStatus::PendingPayment)
+        ->and($event->fresh()->tiket_terjual)->toBe(0)
+        ->and($cancelled->tickets()->whereNotNull('code')->count())->toBe(0);
+});
+
 test('owned checkout cancel uses conditional pending_payment update', function () {
     $profile = makeProfile();
     $event = lifecycleEvent();

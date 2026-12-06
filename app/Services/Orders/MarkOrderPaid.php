@@ -16,8 +16,9 @@ class MarkOrderPaid
      * Fulfill a DOKU SUCCESS notification.
      *
      * Product rule: DOKU SUCCESS is the source of truth. Local cancel / overdue
-     * pending orders are still fulfilled when remaining quota allows. If quota
-     * is exhausted, log and mark failed without incrementing sold count.
+     * pending orders are still fulfilled when remaining seats allow after sold
+     * tickets and other live pending_payment holds. If seats are insufficient,
+     * log and mark failed without overselling (webhook still 200 — permanent).
      */
     public function handle(Order $order, ?string $method = null): Order
     {
@@ -34,10 +35,10 @@ class MarkOrderPaid
             }
 
             $event = Event::query()->whereKey($locked->event_id)->lockForUpdate()->firstOrFail();
-            $remaining = max(0, $event->quota_tiket - $event->tiket_terjual);
+            $remaining = EventTicketAvailability::remainingSeats($event, $locked->id);
 
             if ($locked->quantity > $remaining) {
-                Log::error('DOKU SUCCESS received but event quota is exhausted.', [
+                Log::error('DOKU SUCCESS received but remaining seats (after holds) are insufficient.', [
                     'order_id' => $locked->id,
                     'invoice_number' => $locked->invoice_number,
                     'quantity' => $locked->quantity,

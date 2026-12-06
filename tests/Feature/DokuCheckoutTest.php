@@ -3,6 +3,7 @@
 use App\Enums\OrderStatus;
 use App\Models\Event;
 use App\Models\Order;
+use App\Services\Orders\EventTicketAvailability;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -89,6 +90,31 @@ test('creating a paid checkout order redirects to the DOKU payment url', functio
             && $request['order']['amount'] === 35000
             && $request['payment']['payment_method_types'] === ['QRIS'];
     });
+});
+
+test('DOKU connection failures mark the order failed and release the quota hold', function () {
+    Http::fake([
+        'https://api-sandbox.doku.com/checkout/v1/payment' => Http::failedConnection(),
+    ]);
+
+    $event = makePaidEvent(['quota_tiket' => 1]);
+    $profile = makeProfile();
+
+    actingAsSupabaseUser($profile)
+        ->from(route('events.checkout', $event))
+        ->post(route('events.checkout.store', $event), [
+            'tickets' => [
+                ['name' => 'Aisyah Putri', 'email' => 'aisyah@kampus.ac.id'],
+            ],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasErrors('payment');
+
+    $order = Order::query()->sole();
+
+    expect($order->status)->toBe(OrderStatus::Failed)
+        ->and($order->doku_payment_url)->toBeNull()
+        ->and(EventTicketAvailability::remainingSeats($event->fresh()))->toBe(1);
 });
 
 test('free events are paid immediately without calling DOKU', function () {

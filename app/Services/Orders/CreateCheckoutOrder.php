@@ -10,7 +10,7 @@ use App\Services\Doku\DokuCheckoutClient;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
+use Throwable;
 
 class CreateCheckoutOrder
 {
@@ -52,16 +52,7 @@ class CreateCheckoutOrder
 
         $order = DB::transaction(function () use ($user, $event, $tickets, $quantity, $amount, $isFree) {
             $lockedEvent = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
-            $held = Order::query()
-                ->where('event_id', $lockedEvent->id)
-                ->where('status', OrderStatus::PendingPayment)
-                ->where(function ($query) {
-                    $query->whereNull('payment_due_at')
-                        ->orWhere('payment_due_at', '>', now());
-                })
-                ->sum('quantity');
-
-            $remaining = max(0, $lockedEvent->quota_tiket - $lockedEvent->tiket_terjual - (int) $held);
+            $remaining = EventTicketAvailability::remainingSeats($lockedEvent);
 
             if ($quantity > $remaining) {
                 throw ValidationException::withMessages([
@@ -108,7 +99,11 @@ class CreateCheckoutOrder
 
         try {
             $session = $this->doku->createPayment($order, $user, $eventName);
-        } catch (RuntimeException) {
+        } catch (Throwable $exception) {
+            if ($exception instanceof ValidationException) {
+                throw $exception;
+            }
+
             $order->update([
                 'status' => OrderStatus::Failed,
                 'method' => 'QRIS',

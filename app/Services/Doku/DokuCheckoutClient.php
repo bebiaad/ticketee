@@ -64,6 +64,11 @@ class DokuCheckoutClient
                 ])
                 ->post($path)
                 ->throw();
+        } catch (ConnectionException $exception) {
+            throw new RuntimeException(
+                'DOKU Checkout connection failed.',
+                previous: $exception,
+            );
         } catch (RequestException $exception) {
             throw new RuntimeException(
                 'DOKU Checkout request failed: '.$exception->response->body(),
