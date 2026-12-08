@@ -1,15 +1,12 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import OrganizerLayout, {
     organizerPanel,
     organizerPrimary,
 } from '@/components/OrganizerLayout';
-import {
-    checkInParticipant,
-    getCheckIns,
-    getParticipants,
-} from '@/lib/check-in';
+import { getCheckIns, getParticipants } from '@/lib/check-in';
 import { getOwnedEvents } from '@/lib/dashboard';
+import { store as storeCheckIn } from '@/routes/check-ins';
 import { checkIn, mine } from '@/routes/events';
 
 export default function CheckInPage({ eventId }) {
@@ -30,29 +27,47 @@ export default function CheckInPage({ eventId }) {
 function CheckInForm({ user, eventId }) {
     const [code, setCode] = useState('');
     const [feedback, setFeedback] = useState(null);
+    const [processing, setProcessing] = useState(false);
+    const { flash } = usePage().props;
     const events = getOwnedEvents(user.id).filter(
         (event) => event.status === 'published',
     );
     const event = eventId
         ? events.find((item) => item.id === eventId)
         : events[0];
-    const entries = getCheckIns().filter(
-        (entry) => entry.eventId === event?.id,
-    );
+    const entries = event ? getCheckIns(event.id) : [];
     const total = event
         ? Math.max(event.tiket_terjual, getParticipants(event.id).length)
         : 0;
 
     function submit(e) {
         e.preventDefault();
-        if (!event || !code.trim()) return;
-        try {
-            const entry = checkInParticipant(user, event.id, code);
-            setFeedback({ message: 'Check-in berhasil', entry });
-            setCode('');
-        } catch (error) {
-            setFeedback({ message: error.message });
-        }
+        if (!event || !code.trim() || processing) return;
+        // Saved in Supabase (tickets.check_in); the page reloads with the
+        // updated participant list.
+        router.post(
+            storeCheckIn().url,
+            { event: event.id, code: code.trim() },
+            {
+                preserveScroll: true,
+                onStart: () => setProcessing(true),
+                onFinish: () => setProcessing(false),
+                onSuccess: (page) => {
+                    setFeedback({
+                        message: 'Check-in berhasil',
+                        entry: page.props.flash?.checkIn ?? flash?.checkIn,
+                    });
+                    setCode('');
+                },
+                onError: (errors) =>
+                    setFeedback({
+                        message:
+                            errors.code ??
+                            Object.values(errors)[0] ??
+                            'Check-in gagal.',
+                    }),
+            },
+        );
     }
 
     return (
@@ -121,8 +136,9 @@ function CheckInForm({ user, eventId }) {
                                 <button
                                     type="submit"
                                     className={organizerPrimary}
+                                    disabled={processing}
                                 >
-                                    Check-in
+                                    {processing ? 'Memproses...' : 'Check-in'}
                                 </button>
                             </div>
                         </form>

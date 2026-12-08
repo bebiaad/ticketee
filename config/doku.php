@@ -33,6 +33,9 @@ return [
 
     'checkout_path' => '/'.ltrim((string) env('DOKU_CHECKOUT_PATH', '/checkout/v1/payment'), '/'),
 
+    // Check Status API, used as a fallback when the webhook cannot reach the app.
+    'status_path' => '/'.ltrim((string) env('DOKU_STATUS_PATH', '/orders/v1/status/{invoice}'), '/'),
+
     'notification_url' => env('DOKU_NOTIFICATION_URL', env('APP_URL').'/webhooks/doku'),
 
     'return_url' => env('DOKU_RETURN_URL', env('APP_URL').'/payments/doku/return'),

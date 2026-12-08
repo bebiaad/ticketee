@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 class CancelOrder
 {
     /**
-     * Cancel only while the order is still pending_payment.
+     * Cancel (mark failed) only while the order is still pending.
      * Uses a row lock so a concurrent MarkOrderPaid cannot be overwritten.
      */
     public function handle(Order $order): Order
@@ -18,20 +18,11 @@ class CancelOrder
             /** @var Order $locked */
             $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
-            if ($locked->status !== OrderStatus::PendingPayment) {
-                return $locked->load('tickets');
-            }
-
-            $updated = Order::query()
-                ->whereKey($locked->id)
-                ->where('status', OrderStatus::PendingPayment)
-                ->update([
-                    'status' => OrderStatus::Cancelled,
-                    'cancelled_at' => now(),
-                ]);
-
-            if ($updated === 0) {
-                return $locked->fresh(['tickets']) ?? $locked->load('tickets');
+            if ($locked->status === OrderStatus::Pending) {
+                Order::query()
+                    ->whereKey($locked->id)
+                    ->where('status', OrderStatus::Pending)
+                    ->update(['status' => OrderStatus::Failed]);
             }
 
             return $locked->fresh(['tickets']);

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Services\Orders\CancelOrder;
+use App\Services\Orders\SyncDokuPaymentStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
@@ -13,9 +14,11 @@ use Inertia\Response;
 
 class DokuPaymentController extends Controller
 {
-    public function returning(Request $request): Response|RedirectResponse
+    public function returning(Request $request, SyncDokuPaymentStatus $syncPayment): Response|RedirectResponse
     {
-        $order = $this->resolveSignedOrder($request);
+        // The return URL is authorized by its token, so a guest may trigger the
+        // status check too; it only ever fulfills an order DOKU reports as paid.
+        $order = $syncPayment->handle($this->resolveSignedOrder($request));
 
         if ($order->status === OrderStatus::Paid) {
             if ($this->ownsOrder($request, $order)) {
@@ -83,19 +86,23 @@ class DokuPaymentController extends Controller
             ->with('status', 'Pembayaran dibatalkan. Kamu bisa memesan lagi kapan saja.');
     }
 
+    /**
+     * Authorize a DOKU callback by invoice + return_token. These URLs are not signed
+     * because DOKU caps callback URLs at 255 characters.
+     */
     private function resolveSignedOrder(Request $request): Order
     {
         $invoice = (string) $request->query('invoice', '');
-        $token = (string) $request->query('token', '');
 
-        abort_if($invoice === '' || $token === '', 404);
+        $order = $invoice === ''
+            ? null
+            : Order::query()->where('invoice_number', $invoice)->first();
 
-        $order = Order::query()
-            ->where('invoice_number', $invoice)
-            ->where('return_token', $token)
-            ->first();
+        $expected = (string) $order?->return_token;
 
-        abort_if($order === null, 404);
+        if ($order === null || $expected === '' || ! hash_equals($expected, (string) $request->query('token'))) {
+            abort(403);
+        }
 
         return $order;
     }
@@ -106,14 +113,13 @@ class DokuPaymentController extends Controller
     }
 
     /**
-     * @return array{invoice: string, token: string, event: string}
+     * @return array{invoice: string, token: string}
      */
     private function signedParams(Order $order): array
     {
         return [
             'invoice' => $order->invoice_number,
             'token' => (string) $order->return_token,
-            'event' => $order->event_id,
         ];
     }
 
@@ -121,6 +127,6 @@ class DokuPaymentController extends Controller
     {
         $fallback = now()->addMinutes((int) config('doku.payment_due_minutes', 720) + 60);
 
-        return $order->payment_due_at?->copy()->addHour() ?? $fallback;
+        return $order->paymentDueAt()?->addHour() ?? $fallback;
     }
 }

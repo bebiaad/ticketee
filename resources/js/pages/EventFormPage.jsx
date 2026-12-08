@@ -4,7 +4,6 @@ import { useAuth } from '@/components/AuthProvider';
 import DashboardLayout from '@/components/DashboardLayout';
 import home from '@/data/home.json';
 import { formatPrice } from '@/lib/event';
-import { getIssuedTickets } from '@/lib/order';
 import { getEvents } from '@/lib/organizer-events';
 import { login } from '@/routes';
 import {
@@ -168,10 +167,7 @@ function EventForm({ event }) {
             (!draft && paid && price === 0) ||
             !Number.isSafeInteger(quota) ||
             quota < 1 ||
-            quota <
-                (event
-                    ? event.tiket_terjual + getIssuedTickets(event.id).length
-                    : 0)
+            quota < (event ? event.tiket_terjual : 0)
         ) {
             setError(
                 'Periksa harga dan kuota tiket. Kuota minimal 1 dan tidak kurang dari jumlah tiket terjual.',

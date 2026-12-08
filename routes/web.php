@@ -1,18 +1,24 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DokuPaymentController;
 use App\Http\Controllers\DokuWebhookController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TicketController;
+use App\Models\Profile;
+use App\Services\Dashboard\UserTicketData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::inertia('/', 'HomePage')->name('home');
 
-Route::inertia('/dashboard', 'DashboardPage')->name('dashboard');
+Route::get('/dashboard', fn (Request $request, UserTicketData $data) => Inertia::render('DashboardPage', [
+    'activities' => $request->user() instanceof Profile ? $data->activities($request->user()) : [],
+]))->name('dashboard');
 
 Route::inertia('/events', 'ExploreEventPage')->name('events.index');
 
@@ -58,6 +64,21 @@ Route::middleware('auth')->group(function () {
         ->whereUuid('event')
         ->name('events.checkout.cancel');
 
+    Route::post('/check-in', [CheckInController::class, 'store'])
+        ->middleware('throttle:60,1')
+        ->name('check-ins.store');
+
+    Route::post('/orders/{order}/e-tiket/kirim-ulang', [CheckoutController::class, 'resendTickets'])
+        ->whereUuid('order')
+        ->middleware('throttle:3,10')
+        ->name('orders.tickets.resend');
+
+    // Throttled to once per minute per user inside the controller, so the
+    // page can show a friendly message instead of a bare 429.
+    Route::post('/tiket-saya/{ticket:ticket_code}/kirim-ulang', [TicketController::class, 'resend'])
+        ->middleware('throttle:10,1')
+        ->name('tickets.resend');
+
     Route::get('/orders/{order}/status', [CheckoutController::class, 'status'])
         ->whereUuid('order')
         ->name('orders.status');
@@ -73,11 +94,9 @@ Route::get('/events/{event}/checkout/success', [CheckoutController::class, 'succ
     ->name('events.success');
 
 Route::get('/payments/doku/return', [DokuPaymentController::class, 'returning'])
-    ->middleware('signed')
     ->name('payments.doku.return');
 
 Route::get('/payments/doku/cancel', [DokuPaymentController::class, 'cancelLanding'])
-    ->middleware('signed')
     ->name('payments.doku.cancel');
 
 Route::post('/payments/doku/cancel', [DokuPaymentController::class, 'cancel'])

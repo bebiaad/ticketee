@@ -11,6 +11,7 @@ import {
     formatTimeRange,
     getRemaining,
     getPublishedEvents,
+    isOrderingClosed,
 } from '@/lib/event';
 import { home } from '@/routes';
 import {
@@ -60,6 +61,7 @@ export default function EventDetailPage({ event: eventId }) {
     }
 
     const isSoldOut = remaining <= 0;
+    const isClosed = isOrderingClosed(event);
     const subtotal = event.harga_tiket * quantity;
     const currentEventIndex = getPublishedEvents().findIndex(
         (item) => item.id === event.id,
@@ -229,7 +231,7 @@ export default function EventDetailPage({ event: eventId }) {
                                                     Math.max(1, current - 1),
                                                 )
                                             }
-                                            disabled={quantity <= 1}
+                                            disabled={isClosed || quantity <= 1}
                                             className="text-lg leading-none text-slate-600 transition hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
                                             aria-label="Kurangi jumlah tiket"
                                         >
@@ -248,7 +250,10 @@ export default function EventDetailPage({ event: eventId }) {
                                                     ),
                                                 )
                                             }
-                                            disabled={quantity >= maxQuantity}
+                                            disabled={
+                                                isClosed ||
+                                                quantity >= maxQuantity
+                                            }
                                             className="text-lg leading-none text-slate-600 transition hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
                                             aria-label="Tambah jumlah tiket"
                                         >
@@ -266,7 +271,28 @@ export default function EventDetailPage({ event: eventId }) {
                                     </span>
                                 </div>
 
-                                {isSoldOut ? (
+                                {isClosed ? (
+                                    <div
+                                        className="group relative mt-5"
+                                        title="Event sudah selesai"
+                                    >
+                                        <button
+                                            type="button"
+                                            disabled
+                                            aria-describedby="order-closed-tooltip"
+                                            className="block w-full cursor-not-allowed rounded-lg bg-slate-300 px-6 py-3 text-center text-sm font-semibold text-white"
+                                        >
+                                            Pesan tiket
+                                        </button>
+                                        <span
+                                            id="order-closed-tooltip"
+                                            role="tooltip"
+                                            className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-white opacity-0 shadow transition-opacity group-hover:opacity-100"
+                                        >
+                                            Event sudah selesai
+                                        </span>
+                                    </div>
+                                ) : isSoldOut ? (
                                     <span className="mt-5 block w-full cursor-not-allowed rounded-lg bg-slate-300 px-6 py-3 text-center text-sm font-semibold text-white">
                                         Tiket habis
                                     </span>

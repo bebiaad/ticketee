@@ -20,15 +20,14 @@ class OrderFactory extends Factory
     public function definition(): array
     {
         return [
-            'invoice_number' => sprintf('ORD-%s-%s', now()->format('ym'), strtoupper(Str::random(4))),
+            'invoice_number' => sprintf('ORD-%s-%s', now()->format('ym'), strtoupper(Str::random(6))),
             'return_token' => Str::random(64),
             'user_id' => (string) Str::uuid(),
             'event_id' => (string) Str::uuid(),
-            'status' => OrderStatus::PendingPayment,
-            'amount' => 35000,
-            'quantity' => 1,
-            'method' => 'QRIS',
-            'payment_due_at' => now()->addHours(12),
+            'status' => OrderStatus::Pending,
+            'total_harga' => 35000,
+            'jumlah_tiket' => 1,
+            'event_snapshot' => ['nama_event' => 'Seminar'],
         ];
     }
 
@@ -37,7 +36,6 @@ class OrderFactory extends Factory
         return $this->state(fn (): array => [
             'status' => OrderStatus::Paid,
             'paid_at' => now(),
-            'payment_due_at' => null,
         ]);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\Order;
 use App\Models\Profile;
 use App\Services\SupabaseAuthException;
 use App\Services\SupabaseStorage;
@@ -42,9 +43,17 @@ class EventController extends Controller
     {
         $this->authorizeOwner($request, $event);
 
-        if ($event->tiket_terjual > 0) {
+        if (! $event->isDeletable()) {
             throw ValidationException::withMessages([
-                'event' => 'Hanya event milikmu tanpa tiket terjual yang bisa dihapus.',
+                'event' => 'Event hanya bisa dihapus jika masih draft atau sudah selesai.',
+            ]);
+        }
+
+        // orders/tickets reference events without ON DELETE CASCADE, and buyers'
+        // order history must survive, so events with orders cannot be removed.
+        if (Order::query()->where('event_id', $event->id)->exists()) {
+            throw ValidationException::withMessages([
+                'event' => 'Event yang sudah memiliki pesanan tidak bisa dihapus agar riwayat pesanan peserta tetap tersimpan.',
             ]);
         }
 

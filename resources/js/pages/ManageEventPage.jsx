@@ -29,7 +29,7 @@ export default function ManageEventPage({ eventId }) {
 
 function EventOverview({ event }) {
     const [search, setSearch] = useState('');
-    const checked = getCheckIns().filter((entry) => entry.eventId === event.id);
+    const checked = getCheckIns(event.id);
     const participants = getParticipants(event.id);
     const query = search.trim().toLowerCase();
     const matches = participants.filter((ticket) =>

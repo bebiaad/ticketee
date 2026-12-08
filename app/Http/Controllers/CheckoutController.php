@@ -9,6 +9,8 @@ use App\Models\Order;
 use App\Models\Profile;
 use App\Services\Orders\CancelOrder;
 use App\Services\Orders\CreateCheckoutOrder;
+use App\Services\Orders\ResendOrderETickets;
+use App\Services\Orders\SyncDokuPaymentStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,16 +54,28 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function payment(Request $request, string $event): Response
+    public function payment(Request $request, string $event, SyncDokuPaymentStatus $syncPayment): Response|RedirectResponse
     {
         $order = $this->findOwnedOrder($request, $event, (string) $request->query('order'));
+
+        if ($order !== null) {
+            // Webhooks cannot reach localhost: ask DOKU directly when still pending.
+            $order = $syncPayment->handle($order);
+
+            if ($order->status === OrderStatus::Paid) {
+                return redirect()->route('events.success', [
+                    'event' => $order->event_id,
+                    'order' => $order->invoice_number,
+                ]);
+            }
+        }
 
         return Inertia::render('PaymentPage', [
             'eventId' => $event,
             'orderId' => $order !== null ? $order->invoice_number : $request->query('order'),
             'order' => $order?->loadMissing('tickets')->toFrontend(),
             'dashboard' => $request->boolean('dashboard'),
-            'pendingPayment' => $order?->status === OrderStatus::PendingPayment,
+            'pendingPayment' => $order?->status === OrderStatus::Pending,
             'pollUrl' => $order !== null ? route('orders.status', $order) : null,
         ]);
     }
@@ -90,14 +104,26 @@ class CheckoutController extends Controller
             ->with('status', 'Pesanan dibatalkan.');
     }
 
-    public function status(Request $request, Order $order): JsonResponse
+    /** "Kirim ulang e-tiket": emails every ticket of the buyer's paid order again. */
+    public function resendTickets(Request $request, Order $order, ResendOrderETickets $resend): RedirectResponse
     {
         abort_unless($order->user_id === $request->user()?->getAuthIdentifier(), 404);
 
-        $order->loadMissing('tickets');
+        return back()->with('status', $resend->handle($order));
+    }
+
+    public function status(Request $request, Order $order, SyncDokuPaymentStatus $syncPayment): JsonResponse
+    {
+        abort_unless($order->user_id === $request->user()?->getAuthIdentifier(), 404);
+
+        $result = $syncPayment->check($order);
+        $order = $result['order']->loadMissing('tickets');
 
         return response()->json([
             'order' => $order->toFrontend(),
+            // Latest DOKU transaction status when DOKU was asked on this call
+            // (null when throttled, unreachable or no transaction yet).
+            'doku_status' => $result['doku_status'],
         ]);
     }
 
