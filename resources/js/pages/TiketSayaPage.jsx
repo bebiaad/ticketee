@@ -11,7 +11,6 @@ import {
 } from '@/lib/dashboard';
 import { getCategoryAccent } from '@/lib/event';
 import { login as loginPage } from '@/routes';
-import { show as eventShow } from '@/routes/events';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as ticketsIndex, show as ticketShow } from '@/routes/tickets';
 
@@ -372,8 +371,8 @@ export default function TiketSayaPage() {
                                                 </td>
                                                 <td className="px-4 py-3.5 text-right">
                                                     <Link
-                                                        href={eventShow(
-                                                            ticket.event.id,
+                                                        href={ticketShow(
+                                                            ticket.kode_tiket,
                                                         )}
                                                         className="inline-flex h-9 items-center justify-center rounded-lg border border-[#D0D5DD] bg-white px-3.5 text-[13px] font-semibold whitespace-nowrap text-[#101828] transition hover:bg-[#F9FAFB]"
                                                     >

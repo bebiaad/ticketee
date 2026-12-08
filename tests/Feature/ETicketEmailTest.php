@@ -154,3 +154,85 @@ test('others cannot resend, and unpaid orders cannot be resent', function () {
 
     Mail::assertNothingSent();
 });
+
+/** Buys one free ticket as the e-ticket buyer and returns it (1 e-ticket mail sent). */
+function boughtTicket(): Ticket
+{
+    makeProfile();
+    $event = eticketEvent();
+
+    actingAsSupabaseUser(eticketBuyer())
+        ->post(route('events.checkout.store', $event), [
+            'tickets' => [['name' => 'Budi', 'email' => 'budi@kampus.ac.id']],
+        ]);
+
+    return Ticket::query()->sole();
+}
+
+test('buyers can resend the e-ticket from the ticket detail page', function () {
+    $ticket = boughtTicket();
+
+    actingAsSupabaseUser(eticketBuyer())
+        ->from(route('tickets.show', $ticket->ticket_code))
+        ->post(route('tickets.resend', $ticket->ticket_code))
+        ->assertRedirect(route('tickets.show', $ticket->ticket_code))
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', 'E-tiket sudah dikirim ulang ke email peserta.');
+
+    Mail::assertSent(ETicketMail::class, 2);
+});
+
+test('others cannot resend an e-ticket from the ticket detail page', function () {
+    $ticket = boughtTicket();
+    $stranger = makeProfile(['nama' => 'Orang Lain'], '99999999-8888-7777-6666-555555555555');
+
+    actingAsSupabaseUser($stranger)
+        ->post(route('tickets.resend', $ticket->ticket_code))
+        ->assertForbidden();
+
+    Mail::assertSent(ETicketMail::class, 1);
+});
+
+test('guests must log in before resending an e-ticket', function () {
+    $ticket = Ticket::factory()->create();
+
+    $this->post(route('tickets.resend', $ticket->ticket_code))
+        ->assertRedirect(route('login'));
+
+    Mail::assertNothingSent();
+});
+
+test('unknown ticket codes cannot be resent', function () {
+    actingAsSupabaseUser(eticketBuyer())
+        ->post(route('tickets.resend', 'TKT-TIDAK-ADA'))
+        ->assertNotFound();
+});
+
+test('resending from the ticket detail page is limited to once per minute', function () {
+    $ticket = boughtTicket();
+    $resend = fn () => actingAsSupabaseUser(eticketBuyer())
+        ->from(route('tickets.show', $ticket->ticket_code))
+        ->post(route('tickets.resend', $ticket->ticket_code));
+
+    $resend()->assertSessionHasNoErrors();
+    $resend()->assertSessionHasErrors('ticket');
+    Mail::assertSent(ETicketMail::class, 2);
+
+    $this->travel(61)->seconds();
+
+    $resend()->assertSessionHasNoErrors();
+    Mail::assertSent(ETicketMail::class, 3);
+});
+
+test('unpaid orders cannot be resent from the ticket detail page', function () {
+    makeProfile();
+    $event = eticketEvent(['harga_tiket' => 25000]);
+    $order = Order::factory()->create(['user_id' => eticketBuyer()->id, 'event_id' => $event->id]);
+    $ticket = Ticket::factory()->create(['order_id' => $order->id, 'event_id' => $event->id]);
+
+    actingAsSupabaseUser(eticketBuyer())
+        ->post(route('tickets.resend', $ticket->ticket_code))
+        ->assertSessionHasErrors('order');
+
+    Mail::assertNothingSent();
+});

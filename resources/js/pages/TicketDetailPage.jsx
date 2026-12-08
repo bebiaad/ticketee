@@ -9,7 +9,11 @@ import { downloadEventCalendar } from '@/lib/calendar';
 import { getTickets, getTicketStatus } from '@/lib/dashboard';
 import { formatLongDate, formatPrice, formatTimeRange } from '@/lib/event';
 import { getOrderHistory } from '@/lib/order';
-import { index, show } from '@/routes/tickets';
+import { useResendETickets } from '@/lib/resend-e-tickets';
+import { index, resend as resendTicket, show } from '@/routes/tickets';
+
+// Mirrors TicketController::RESEND_DECAY_SECONDS.
+const RESEND_COOLDOWN_SECONDS = 60;
 
 export default function TicketDetailPage({ ticketCode }) {
     return (
@@ -50,6 +54,14 @@ function TicketDetail({ ticket, userId }) {
         item.tickets?.some((entry) => entry.code === ticket.kode_tiket),
     );
     const status = getTicketStatus(ticket);
+    // Only the buyer of a successful (paid) order may resend its e-tickets.
+    const canResend = order?.id_user === userId && order?.status === 'sukses';
+    const {
+        resend,
+        status: resendStatus,
+        isResending,
+        cooldown,
+    } = useResendETickets({ cooldownSeconds: RESEND_COOLDOWN_SECONDS });
 
     async function copyCode() {
         try {
@@ -186,6 +198,40 @@ function TicketDetail({ ticket, userId }) {
                             {ticket.status_etiket}
                         </strong>
                     </p>
+                    {canResend && (
+                        <div className="space-y-2 print:hidden">
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    resend(resendTicket(ticket.kode_tiket).url)
+                                }
+                                disabled={isResending || cooldown > 0}
+                                aria-busy={isResending}
+                                className={
+                                    organizerAction +
+                                    ' w-full disabled:cursor-not-allowed disabled:opacity-60'
+                                }
+                            >
+                                {isResending
+                                    ? 'Mengirim ulang...'
+                                    : cooldown > 0
+                                      ? `Kirim ulang lagi dalam ${cooldown} dtk`
+                                      : 'Kirim ulang e-tiket'}
+                            </button>
+                            {resendStatus && (
+                                <p
+                                    role="status"
+                                    className={`font-medium ${
+                                        resendStatus.ok
+                                            ? 'text-[#146C2E]'
+                                            : 'text-red-700'
+                                    }`}
+                                >
+                                    {resendStatus.message}
+                                </p>
+                            )}
+                        </div>
+                    )}
                 </aside>
             </div>
         </div>

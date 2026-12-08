@@ -4,17 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Enums\OrderStatus;
 use App\Http\Requests\StoreCheckoutOrderRequest;
-use App\Jobs\SendOrderETickets;
 use App\Models\Event;
 use App\Models\Order;
 use App\Models\Profile;
 use App\Services\Orders\CancelOrder;
 use App\Services\Orders\CreateCheckoutOrder;
+use App\Services\Orders\ResendOrderETickets;
 use App\Services\Orders\SyncDokuPaymentStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -106,25 +105,11 @@ class CheckoutController extends Controller
     }
 
     /** "Kirim ulang e-tiket": emails every ticket of the buyer's paid order again. */
-    public function resendTickets(Request $request, Order $order): RedirectResponse
+    public function resendTickets(Request $request, Order $order, ResendOrderETickets $resend): RedirectResponse
     {
         abort_unless($order->user_id === $request->user()?->getAuthIdentifier(), 404);
 
-        if ($order->status !== OrderStatus::Paid) {
-            throw ValidationException::withMessages([
-                'order' => 'E-tiket hanya bisa dikirim untuk pesanan yang sudah lunas.',
-            ]);
-        }
-
-        SendOrderETickets::dispatch($order->id, resend: true);
-
-        $sent = $order->tickets()->get()
-            ->filter(fn ($ticket) => $ticket->email_status['is_sent'] ?? false)
-            ->count();
-
-        return back()->with('status', $sent === $order->jumlah_tiket
-            ? 'E-tiket sudah dikirim ulang ke email peserta.'
-            : 'Sebagian e-tiket gagal dikirim. Coba lagi beberapa saat lagi.');
+        return back()->with('status', $resend->handle($order));
     }
 
     public function status(Request $request, Order $order, SyncDokuPaymentStatus $syncPayment): JsonResponse

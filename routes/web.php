@@ -7,6 +7,7 @@ use App\Http\Controllers\DokuPaymentController;
 use App\Http\Controllers\DokuWebhookController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TicketController;
 use App\Models\Profile;
 use App\Services\Dashboard\UserTicketData;
 use Illuminate\Http\Request;
@@ -71,6 +72,12 @@ Route::middleware('auth')->group(function () {
         ->whereUuid('order')
         ->middleware('throttle:3,10')
         ->name('orders.tickets.resend');
+
+    // Throttled to once per minute per user inside the controller, so the
+    // page can show a friendly message instead of a bare 429.
+    Route::post('/tiket-saya/{ticket:ticket_code}/kirim-ulang', [TicketController::class, 'resend'])
+        ->middleware('throttle:10,1')
+        ->name('tickets.resend');
 
     Route::get('/orders/{order}/status', [CheckoutController::class, 'status'])
         ->whereUuid('order')

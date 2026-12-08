@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import CheckIcon from '@/components/CheckIcon';
 import CheckoutStepper from '@/components/CheckoutStepper';
 import OrganizerLayout from '@/components/OrganizerLayout';
@@ -10,6 +10,7 @@ import { getEvents } from '@/lib/organizer-events';
 import { downloadEventCalendar } from '@/lib/calendar';
 import { formatPrice, formatShortSchedule } from '@/lib/event';
 import { formatPaidAt, getOrderById } from '@/lib/order';
+import { useResendETickets } from '@/lib/resend-e-tickets';
 import { dashboard as dashboardPage, login as loginPage } from '@/routes';
 import {
     index as eventsIndex,
@@ -61,8 +62,7 @@ export default function PaymentSuccessPage({
 }) {
     const { user } = useAuth();
     const event = getEvents().find((item) => item.id === eventId);
-    const [resendStatus, setResendStatus] = useState(null);
-    const [isResending, setIsResending] = useState(false);
+    const { resend, status: resendStatus, isResending } = useResendETickets();
     const successPath = eventSuccess(eventId, {
         query: { order: orderId, dashboard: dashboard ? 1 : undefined },
     }).url;
@@ -141,30 +141,7 @@ export default function PaymentSuccessPage({
     );
 
     function handleResend() {
-        if (isResending) return;
-        router.post(
-            resendTickets(order.uuid).url,
-            {},
-            {
-                preserveScroll: true,
-                onStart: () => setIsResending(true),
-                onFinish: () => setIsResending(false),
-                onSuccess: (page) =>
-                    setResendStatus({
-                        ok: true,
-                        message:
-                            page.props.flash?.status ??
-                            'E-tiket sudah dikirim ulang ke email peserta.',
-                    }),
-                onError: (errors) =>
-                    setResendStatus({
-                        ok: false,
-                        message:
-                            Object.values(errors)[0] ??
-                            'E-tiket gagal dikirim ulang.',
-                    }),
-            },
-        );
+        resend(resendTickets(order.uuid).url);
     }
 
     return (
