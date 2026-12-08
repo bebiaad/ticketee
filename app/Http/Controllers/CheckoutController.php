@@ -116,11 +116,14 @@ class CheckoutController extends Controller
     {
         abort_unless($order->user_id === $request->user()?->getAuthIdentifier(), 404);
 
-        $order = $syncPayment->handle($order);
-        $order->loadMissing('tickets');
+        $result = $syncPayment->check($order);
+        $order = $result['order']->loadMissing('tickets');
 
         return response()->json([
             'order' => $order->toFrontend(),
+            // Latest DOKU transaction status when DOKU was asked on this call
+            // (null when throttled, unreachable or no transaction yet).
+            'doku_status' => $result['doku_status'],
         ]);
     }
 

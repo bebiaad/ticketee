@@ -2,9 +2,11 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useAuth } from '@/components/AuthProvider';
+import CheckPaymentButton from '@/components/CheckPaymentButton';
 import { AlertIcon } from '@/components/DashboardIcons';
 import { formatPrice } from '@/lib/event';
 import { formatOrderTime, formatPaidAt, getOrderHistory } from '@/lib/order';
+import { usePaymentStatusCheck } from '@/lib/payment-status';
 import { login as loginPage } from '@/routes';
 import {
     payment as eventPayment,
@@ -126,6 +128,7 @@ export default function RiwayatPesananPage() {
     const { user } = useAuth();
     const [search, setSearch] = useState('');
     const [activeTab, setActiveTab] = useState('all');
+    const statusCheck = usePaymentStatusCheck();
 
     const loginPath = loginPage({
         query: { redirect: ordersIndex().url },
@@ -248,7 +251,7 @@ export default function RiwayatPesananPage() {
                     </div>
 
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[920px] table-fixed text-left">
+                        <table className="w-full min-w-[980px] table-fixed text-left">
                             <colgroup>
                                 <col className="w-[150px]" />
                                 <col />
@@ -256,7 +259,7 @@ export default function RiwayatPesananPage() {
                                 <col className="w-[116px]" />
                                 <col className="w-[110px]" />
                                 <col className="w-[190px]" />
-                                <col className="w-[150px]" />
+                                <col className="w-[210px]" />
                             </colgroup>
                             <thead className="border-b border-[#E4E7EC] bg-[#F9FAFB]">
                                 <tr className="text-[13px] font-medium text-[#5B6472]">
@@ -320,7 +323,21 @@ export default function RiwayatPesananPage() {
                                                 </p>
                                             </td>
                                             <td className="px-4 py-3.5 text-right">
-                                                <OrderAction order={order} />
+                                                <div className="flex flex-col items-end gap-2">
+                                                    <OrderAction
+                                                        order={order}
+                                                    />
+                                                    {order.status ===
+                                                        'pending' &&
+                                                        order.uuid && (
+                                                            <CheckPaymentButton
+                                                                order={order}
+                                                                statusCheck={
+                                                                    statusCheck
+                                                                }
+                                                            />
+                                                        )}
+                                                </div>
                                             </td>
                                         </tr>
                                     ))

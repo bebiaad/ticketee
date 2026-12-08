@@ -115,7 +115,7 @@ class Order extends Model
 
     public function method(): string
     {
-        return $this->total_harga === 0 ? 'Gratis' : 'QRIS';
+        return $this->total_harga === 0 ? 'Gratis' : 'DOKU Checkout';
     }
 
     /**

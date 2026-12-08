@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import CheckPaymentButton from '@/components/CheckPaymentButton';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useAuth } from '@/components/AuthProvider';
 import { ChevronDownIcon, SearchIcon } from '@/components/DashboardIcons';
@@ -10,6 +11,8 @@ import {
     getTickets,
 } from '@/lib/dashboard';
 import { getCategoryAccent } from '@/lib/event';
+import { getOrderHistory } from '@/lib/order';
+import { usePaymentStatusCheck } from '@/lib/payment-status';
 import { login as loginPage } from '@/routes';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as ticketsIndex, show as ticketShow } from '@/routes/tickets';
@@ -73,6 +76,7 @@ export default function TiketSayaPage() {
     const [tableSearch, setTableSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [page, setPage] = useState(1);
+    const statusCheck = usePaymentStatusCheck();
 
     const loginPath = loginPage({
         query: { redirect: ticketsIndex().url },
@@ -103,6 +107,10 @@ export default function TiketSayaPage() {
 
     const now = new Date();
     const tickets = getTickets(user.id, now);
+    // Tickets appear only once paid; pending orders can be re-checked here.
+    const pendingOrders = getOrderHistory(user.id).filter(
+        (order) => order.status === 'pending' && order.uuid,
+    );
     const globalQuery = search.trim().toLowerCase();
     const tableQuery = tableSearch.trim().toLowerCase();
 
@@ -183,6 +191,44 @@ export default function TiketSayaPage() {
                         Lihat riwayat pesanan
                     </Link>
                 </div>
+
+                {pendingOrders.length > 0 && (
+                    <section
+                        aria-label="Pesanan menunggu pembayaran"
+                        className="mt-6 rounded-xl border border-[#FCD9A0] bg-[#FFF8EB] px-5 py-4"
+                    >
+                        <p className="text-sm font-semibold text-[#6B3A00]">
+                            {pendingOrders.length} pesanan menunggu pembayaran
+                        </p>
+                        <p className="mt-0.5 text-sm text-[#6B3A00]">
+                            Sudah membayar tapi tiket belum muncul? Cek status
+                            pembayarannya ke DOKU.
+                        </p>
+                        <ul className="mt-3 divide-y divide-[#FCD9A0]">
+                            {pendingOrders.map((order) => (
+                                <li
+                                    key={order.uuid}
+                                    className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-semibold text-[#101828]">
+                                            {order.event.nama_event}
+                                        </p>
+                                        <p className="text-[13px] text-[#5B6472]">
+                                            {order.id}
+                                        </p>
+                                    </div>
+                                    <div className="flex flex-col items-end gap-1.5">
+                                        <CheckPaymentButton
+                                            order={order}
+                                            statusCheck={statusCheck}
+                                        />
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
                 <section className="mt-6 overflow-hidden rounded-[14px] border border-[#E4E7EC] bg-white">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E7EC] px-4 py-2">

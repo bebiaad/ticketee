@@ -634,7 +634,7 @@ export default function EventCheckoutPage({
                                     <p className="mt-3 text-center text-xs leading-relaxed text-slate-500">
                                         {isFree
                                             ? 'Tiket gratis. Pastikan data peserta sudah benar sebelum melanjutkan.'
-                                            : 'Pembayaran memakai DOKU Checkout (QRIS). Kamu punya waktu 12 jam untuk membayar.'}
+                                            : 'Pembayaran melalui DOKU Checkout (Virtual Account, e-Wallet, dan lainnya). Kamu punya waktu 12 jam untuk membayar.'}
                                     </p>
                                 </section>
                             </div>

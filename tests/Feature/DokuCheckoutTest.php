@@ -78,7 +78,7 @@ test('creating a paid checkout order redirects to the DOKU payment url', functio
     expect($order->status)->toBe(OrderStatus::Pending)
         ->and($order->total_harga)->toBe(35000)
         ->and($order->jumlah_tiket)->toBe(1)
-        ->and($order->method())->toBe('QRIS')
+        ->and($order->method())->toBe('DOKU Checkout')
         ->and($order->event_snapshot['nama_event'])->toBe('Seminar DOKU')
         ->and($order->paymentSession()['payment_url'])->toBe('https://sandbox.doku.com/checkout-link-v2/token-123')
         ->and($order->tickets)->toHaveCount(1)
