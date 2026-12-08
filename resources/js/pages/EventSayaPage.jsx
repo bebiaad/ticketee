@@ -9,8 +9,7 @@ import {
     TrashIcon,
 } from '@/components/DashboardIcons';
 import { formatEventDateRange, getOwnedEvents } from '@/lib/dashboard';
-import { formatPrice, getCategoryAccent } from '@/lib/event';
-import { getIssuedTickets } from '@/lib/order';
+import { canDeleteEvent, formatPrice, getCategoryAccent } from '@/lib/event';
 import { login as loginPage } from '@/routes';
 import {
     create as createEvent,
@@ -106,9 +105,9 @@ export default function EventSayaPage() {
     const deleteDialog = useRef(null);
 
     function confirmDelete() {
-        if (getIssuedTickets(selectedEvent.id).length > 0) {
+        if (!canDeleteEvent(selectedEvent)) {
             setDeleteError(
-                'Hanya event milikmu tanpa tiket terjual yang bisa dihapus.',
+                'Event hanya bisa dihapus jika masih draft atau sudah selesai.',
             );
             return;
         }
@@ -441,32 +440,27 @@ export default function EventSayaPage() {
                                                         >
                                                             <PencilIcon className="h-4 w-4" />
                                                         </Link>
-                                                        <button
-                                                            type="button"
-                                                            disabled={
-                                                                event.tiket_terjual >
-                                                                0
-                                                            }
-                                                            onClick={() => {
-                                                                setSelectedEvent(
-                                                                    event,
-                                                                );
-                                                                setDeleteError(
-                                                                    '',
-                                                                );
-                                                                deleteDialog.current.showModal();
-                                                            }}
-                                                            aria-label={`Hapus ${event.nama_event}`}
-                                                            title={
-                                                                event.tiket_terjual >
-                                                                0
-                                                                    ? 'Event dengan tiket terjual tidak dapat dihapus'
-                                                                    : 'Hapus event'
-                                                            }
-                                                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E7EC] bg-white text-red-700 disabled:cursor-not-allowed disabled:text-slate-400"
-                                                        >
-                                                            <TrashIcon className="h-4 w-4" />
-                                                        </button>
+                                                        {canDeleteEvent(
+                                                            event,
+                                                        ) && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    setSelectedEvent(
+                                                                        event,
+                                                                    );
+                                                                    setDeleteError(
+                                                                        '',
+                                                                    );
+                                                                    deleteDialog.current.showModal();
+                                                                }}
+                                                                aria-label={`Hapus ${event.nama_event}`}
+                                                                title="Hapus event"
+                                                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E7EC] bg-white text-red-700"
+                                                            >
+                                                                <TrashIcon className="h-4 w-4" />
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 </td>
                                             </tr>
@@ -524,7 +518,9 @@ export default function EventSayaPage() {
                         <p>{selectedEvent?.organisasi}</p>
                     </div>
                     <p className="text-sm text-slate-600">
-                        Hanya event tanpa tiket terjual yang bisa dihapus.
+                        Hanya event draft atau yang sudah selesai yang bisa
+                        dihapus, dan event yang sudah memiliki pesanan tetap
+                        disimpan agar riwayat pesanan peserta tidak hilang.
                     </p>
                     {deleteError && (
                         <p role="alert" className="mt-2 text-sm text-red-700">

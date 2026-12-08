@@ -5,7 +5,12 @@ import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/components/AuthProvider';
 import { getEvents } from '@/lib/organizer-events';
-import { formatPrice, formatShortSchedule, getRemaining } from '@/lib/event';
+import {
+    formatPrice,
+    formatShortSchedule,
+    getRemaining,
+    isOrderingClosed,
+} from '@/lib/event';
 import { getInitials } from '@/lib/user';
 import { login as loginPage } from '@/routes';
 import { store as storeCheckout } from '@/actions/App/Http/Controllers/CheckoutController';
@@ -102,6 +107,35 @@ export default function EventCheckoutPage({
                                 className="mt-6 inline-flex rounded-lg bg-[#0070D6] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0063BE]"
                             >
                                 Kembali ke daftar event
+                            </Link>
+                        </div>
+                    </main>
+                    <Footer />
+                </div>
+            </>
+        );
+    }
+
+    if (isOrderingClosed(event)) {
+        return (
+            <>
+                <Head title="Pemesanan" />
+                <div className="flex min-h-screen flex-col bg-[#F5F7FA]">
+                    <Navbar />
+                    <main className="flex flex-1 items-center justify-center px-4 py-24 text-center">
+                        <div>
+                            <h1 className="text-2xl font-bold text-slate-900">
+                                Event sudah selesai
+                            </h1>
+                            <p className="mt-2 text-sm text-slate-500">
+                                Pendaftaran untuk {event.nama_event} sudah
+                                ditutup, jadi tiketnya tidak bisa dipesan lagi.
+                            </p>
+                            <Link
+                                href={eventsIndex()}
+                                className="mt-6 inline-flex rounded-lg bg-[#0070D6] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0063BE]"
+                            >
+                                Cari event lain
                             </Link>
                         </div>
                     </main>

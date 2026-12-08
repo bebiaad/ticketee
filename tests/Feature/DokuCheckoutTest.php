@@ -75,12 +75,16 @@ test('creating a paid checkout order redirects to the DOKU payment url', functio
 
     $order = Order::query()->sole();
 
-    expect($order->status)->toBe(OrderStatus::PendingPayment)
-        ->and($order->amount)->toBe(35000)
-        ->and($order->quantity)->toBe(1)
-        ->and($order->method)->toBe('QRIS')
-        ->and($order->doku_payment_url)->toBe('https://sandbox.doku.com/checkout-link-v2/token-123')
-        ->and($order->tickets)->toHaveCount(1);
+    expect($order->status)->toBe(OrderStatus::Pending)
+        ->and($order->total_harga)->toBe(35000)
+        ->and($order->jumlah_tiket)->toBe(1)
+        ->and($order->method())->toBe('QRIS')
+        ->and($order->event_snapshot['nama_event'])->toBe('Seminar DOKU')
+        ->and($order->paymentSession()['payment_url'])->toBe('https://sandbox.doku.com/checkout-link-v2/token-123')
+        ->and($order->tickets)->toHaveCount(1)
+        ->and($order->tickets->first()->peserta)->toBe(['nama' => 'Aisyah Putri', 'email' => 'aisyah@kampus.ac.id'])
+        ->and($order->tickets->first()->event_id)->toBe($event->id)
+        ->and($order->toFrontend()['tickets'][0]['code'])->toBeNull();
 
     Http::assertSent(function (Request $request) use ($order) {
         return $request->url() === 'https://api-sandbox.doku.com/checkout/v1/payment'
@@ -89,6 +93,25 @@ test('creating a paid checkout order redirects to the DOKU payment url', functio
             && $request['order']['invoice_number'] === $order->invoice_number
             && $request['order']['amount'] === 35000
             && $request['payment']['payment_method_types'] === ['QRIS'];
+    });
+
+    $params = ['invoice' => $order->invoice_number, 'token' => $order->return_token];
+
+    Http::assertSent(function (Request $request) use ($params) {
+        $urls = [
+            $request['order']['callback_url'],
+            $request['order']['callback_url_result'],
+            $request['order']['callback_url_cancel'],
+        ];
+
+        foreach ($urls as $url) {
+            if (strlen($url) > 255 || str_contains($url, 'signature=') || str_contains($url, 'event=')) {
+                return false;
+            }
+        }
+
+        return $request['order']['callback_url'] === route('payments.doku.return', $params)
+            && $request['order']['callback_url_cancel'] === route('payments.doku.cancel', $params);
     });
 });
 
@@ -113,7 +136,7 @@ test('DOKU connection failures mark the order failed and release the quota hold'
     $order = Order::query()->sole();
 
     expect($order->status)->toBe(OrderStatus::Failed)
-        ->and($order->doku_payment_url)->toBeNull()
+        ->and($order->paymentSession())->toBe([])
         ->and(EventTicketAvailability::remainingSeats($event->fresh()))->toBe(1);
 });
 
@@ -135,8 +158,8 @@ test('free events are paid immediately without calling DOKU', function () {
     $order = Order::query()->sole();
 
     expect($order->status)->toBe(OrderStatus::Paid)
-        ->and($order->method)->toBe('Gratis')
-        ->and($order->tickets->pluck('code')->filter()->count())->toBe(2)
+        ->and($order->method())->toBe('Gratis')
+        ->and(collect($order->toFrontend()['tickets'])->pluck('code')->filter()->count())->toBe(2)
         ->and($event->fresh()->tiket_terjual)->toBe(2);
 
     Http::assertNothingSent();
@@ -160,15 +183,13 @@ test('payment and success pages receive the server order when available', functi
     $order = Order::factory()->paid()->create([
         'user_id' => $profile->id,
         'event_id' => $event->id,
-        'amount' => 35000,
-        'quantity' => 1,
-        'method' => 'QRIS',
+        'total_harga' => 35000,
+        'jumlah_tiket' => 1,
     ]);
     $order->tickets()->create([
-        'name' => 'Aisyah Putri',
-        'email' => 'aisyah@kampus.ac.id',
-        'code' => 'TKT-TEST-A',
-        'status' => 'E-tiket terkirim',
+        'event_id' => $order->event_id,
+        'ticket_code' => 'TKT-TEST-A',
+        'peserta' => ['nama' => 'Aisyah Putri', 'email' => 'aisyah@kampus.ac.id'],
     ]);
 
     actingAsSupabaseUser($profile)
@@ -181,6 +202,8 @@ test('payment and success pages receive the server order when available', functi
             ->component('PaymentSuccessPage')
             ->where('orderId', $order->invoice_number)
             ->where('order.status', 'sukses')
-            ->where('order.payment_status', 'paid')
+            ->where('order.payment_status', 'sukses')
+            ->where('order.tickets.0.code', 'TKT-TEST-A')
+            ->where('order.tickets.0.name', 'Aisyah Putri')
         );
 });

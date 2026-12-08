@@ -71,14 +71,50 @@ class Event extends Model
             ->when($userId, fn (Builder $q) => $q->orWhere('owner_id', $userId)));
     }
 
+    public function isFinished(): bool
+    {
+        return $this->end_at->isPast();
+    }
+
+    /** Tickets can only be ordered while published and registration is open. */
+    public function isOpenForOrders(): bool
+    {
+        return $this->status === 'published'
+            && ! $this->isFinished()
+            && ! $this->registration_close_at->isPast();
+    }
+
+    /** Only drafts and events that already ended may be deleted. */
+    public function isDeletable(): bool
+    {
+        return $this->status === 'draft' || $this->isFinished();
+    }
+
     /**
-     * The flat shape the frontend has always used (see resources/js/data/events.json).
+     * What the buyer saw when ordering; kept on the order so its history
+     * stays readable even if the event is edited later.
      *
      * @return array<string, mixed>
      */
-    public function toFrontend(): array
+    public function snapshot(): array
     {
-        $time = fn (?CarbonInterface $value) => $value?->setTimezone(self::TIMEZONE)->toIso8601String();
+        $frontend = $this->toFrontend();
+
+        return array_intersect_key($frontend, array_flip([
+            'nama_event', 'organisasi', 'kategori_event', 'lokasi', 'img_poster',
+            'start_at', 'end_at', 'harga_tiket',
+        ]));
+    }
+
+    /**
+     * The flat shape the React pages read via getEvents().
+     *
+     * @param  int  $heldSeats  seats reserved by pending orders that are still payable
+     * @return array<string, mixed>
+     */
+    public function toFrontend(int $heldSeats = 0): array
+    {
+        $time = fn (?CarbonInterface $value) => $value?->copy()->setTimezone(self::TIMEZONE)->toIso8601String();
 
         return [
             'id' => $this->id,
@@ -95,6 +131,7 @@ class Event extends Model
             'harga_tiket' => $this->harga_tiket,
             'quota_tiket' => $this->quota_tiket,
             'tiket_terjual' => $this->tiket_terjual,
+            'sisa_tiket' => max(0, $this->quota_tiket - $this->tiket_terjual - $heldSeats),
             'status' => $this->status,
             'published_at' => $time($this->published_at),
             'created_at' => $time($this->created_at),

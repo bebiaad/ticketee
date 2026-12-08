@@ -9,6 +9,7 @@ import {
     getTicketTab,
     getTickets,
 } from '@/lib/dashboard';
+import { getCategoryAccent } from '@/lib/event';
 import { login as loginPage } from '@/routes';
 import { show as eventShow } from '@/routes/events';
 import { index as ordersIndex } from '@/routes/orders';
@@ -316,7 +317,11 @@ export default function TiketSayaPage() {
                                                             className="h-9 w-9 shrink-0 rounded-lg"
                                                             style={{
                                                                 backgroundColor:
-                                                                    ticket.accent,
+                                                                    getCategoryAccent(
+                                                                        ticket
+                                                                            .event
+                                                                            .kategori_event,
+                                                                    ),
                                                             }}
                                                             aria-hidden="true"
                                                         />

@@ -1,0 +1,232 @@
+<?php
+
+namespace App\Services\Dashboard;
+
+use App\Enums\OrderStatus;
+use App\Models\Event;
+use App\Models\Order;
+use App\Models\Profile;
+use App\Models\Ticket;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * Reads the signed-in user's orders, tickets and check-ins from Supabase
+ * for the React pages (these used to live in localStorage / demo JSON).
+ */
+class UserTicketData
+{
+    private const ACTIVITY_LIMIT = 10;
+
+    /**
+     * Every order the user placed, newest first, with its tickets.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function orders(Profile $user): array
+    {
+        return Order::query()
+            ->with('tickets')
+            ->where('user_id', $user->id)
+            ->latest()
+            ->get()
+            ->map(fn (Order $order) => $order->toFrontend())
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Valid (paid) tickets for the events the user organizes, with check-in state.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function organizerTickets(Profile $user): array
+    {
+        $eventIds = $this->ownedEventIds($user);
+
+        if ($eventIds === []) {
+            return [];
+        }
+
+        return $this->paidTicketsQuery()
+            ->whereIn('event_id', $eventIds)
+            ->orderBy('created_at')
+            ->get()
+            ->map(fn (Ticket $ticket) => [
+                'kode_tiket' => $ticket->ticket_code,
+                'id_event' => $ticket->event_id,
+                'nama_peserta' => $ticket->peserta['nama'] ?? '',
+                'email_peserta' => $ticket->peserta['email'] ?? '',
+                'status_etiket' => ($ticket->email_status['is_sent'] ?? false) ? 'terkirim' : 'belum terkirim',
+                'check_in' => $ticket->check_in === null ? null : [
+                    'at' => $ticket->check_in['at'] ?? null,
+                    'by_name' => $ticket->check_in['by_name'] ?? '',
+                ],
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Recent activity as participant (orders, own check-ins) and as organizer
+     * (tickets sold, participants checked in, events created), newest first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function activities(Profile $user): array
+    {
+        $ownedEvents = Event::query()->where('owner_id', $user->id)->get()->keyBy('id');
+        $eventNames = $ownedEvents->map(fn (Event $event) => $event->detail['nama_event'] ?? '');
+
+        $activities = collect();
+
+        // As participant: own orders.
+        Order::query()
+            ->where('user_id', $user->id)
+            ->latest()
+            ->limit(self::ACTIVITY_LIMIT)
+            ->get()
+            ->each(function (Order $order) use ($activities) {
+                [$keterangan, $tone] = match (true) {
+                    $order->status === OrderStatus::Paid => [$order->total_harga === 0 ? 'Gratis' : 'Lunas', 'positive'],
+                    $order->isExpired() => ['Kedaluwarsa', 'neutral'],
+                    $order->status === OrderStatus::Pending => ['Menunggu pembayaran', 'neutral'],
+                    default => ['Dibatalkan', 'neutral'],
+                };
+
+                $activities->push($this->activity(
+                    $order->paid_at ?? $order->created_at,
+                    'Pesan tiket',
+                    $order->jumlah_tiket.' tiket',
+                    $order->event_id,
+                    $order->event_snapshot['nama_event'] ?? '',
+                    'Peserta',
+                    $keterangan,
+                    $tone,
+                ));
+            });
+
+        // As participant: check-ins of tickets the user bought.
+        $this->checkedInTickets(Ticket::query()->whereHas('order', fn ($q) => $q->where('user_id', $user->id)))
+            ->each(fn (Ticket $ticket) => $activities->push($this->activity(
+                $ticket->check_in['at'],
+                'Check-in',
+                $ticket->peserta['nama'] ?? '',
+                $ticket->event_id,
+                $ticket->order?->event_snapshot['nama_event'] ?? '',
+                'Peserta',
+                'Hadir',
+                'positive',
+            )));
+
+        if ($ownedEvents->isNotEmpty()) {
+            $ownedIds = $ownedEvents->keys()->all();
+
+            // As organizer: tickets sold.
+            Order::query()
+                ->whereIn('event_id', $ownedIds)
+                ->where('status', OrderStatus::Paid)
+                ->latest('paid_at')
+                ->limit(self::ACTIVITY_LIMIT)
+                ->get()
+                ->each(fn (Order $order) => $activities->push($this->activity(
+                    $order->paid_at ?? $order->created_at,
+                    'Tiket terjual',
+                    $order->jumlah_tiket.' tiket',
+                    $order->event_id,
+                    $eventNames[$order->event_id] ?? '',
+                    'Panitia',
+                    $order->total_harga === 0 ? 'Gratis' : '+Rp'.number_format($order->total_harga, 0, ',', '.'),
+                    'positive',
+                )));
+
+            // As organizer: participants checked in.
+            $this->checkedInTickets(Ticket::query()->whereIn('event_id', $ownedIds))
+                ->each(fn (Ticket $ticket) => $activities->push($this->activity(
+                    $ticket->check_in['at'],
+                    'Check-in peserta',
+                    $ticket->peserta['nama'] ?? '',
+                    $ticket->event_id,
+                    $eventNames[$ticket->event_id] ?? '',
+                    'Panitia',
+                    'Hadir',
+                    'positive',
+                )));
+
+            // As organizer: events created.
+            $ownedEvents
+                ->sortByDesc('created_at')
+                ->take(self::ACTIVITY_LIMIT)
+                ->each(fn (Event $event) => $activities->push($this->activity(
+                    $event->created_at,
+                    'Membuat event',
+                    null,
+                    $event->id,
+                    $eventNames[$event->id] ?? '',
+                    'Panitia',
+                    ucfirst($event->status),
+                    'neutral',
+                )));
+        }
+
+        return $activities
+            ->filter(fn (array $activity) => $activity['time'] !== null)
+            ->sortByDesc('time')
+            ->take(self::ACTIVITY_LIMIT)
+            ->values()
+            ->all();
+    }
+
+    /** @return list<string> */
+    private function ownedEventIds(Profile $user): array
+    {
+        return Event::query()->where('owner_id', $user->id)->pluck('id')->all();
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Builder<Ticket> */
+    private function paidTicketsQuery()
+    {
+        return Ticket::query()->whereHas('order', fn ($query) => $query->where('status', OrderStatus::Paid));
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<Ticket>  $query
+     * @return Collection<int, Ticket>
+     */
+    private function checkedInTickets($query): Collection
+    {
+        // check_in is jsonb; sorting happens in PHP to stay database-agnostic.
+        return $query
+            ->with('order')
+            ->whereNotNull('check_in')
+            ->latest('updated_at')
+            ->limit(self::ACTIVITY_LIMIT)
+            ->get()
+            ->toBase();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function activity(
+        Carbon|string|null $time,
+        string $aktivitas,
+        ?string $detail,
+        string $eventId,
+        string $eventName,
+        string $sebagai,
+        string $keterangan,
+        string $tone,
+    ): array {
+        return [
+            'time' => $time === null ? null : Carbon::parse($time)->utc()->toIso8601String(),
+            'aktivitas' => $aktivitas,
+            'detail' => $detail,
+            'id_event' => $eventId,
+            'nama_event' => $eventName,
+            'sebagai' => $sebagai,
+            'keterangan' => $keterangan,
+            'tone' => $tone,
+        ];
+    }
+}

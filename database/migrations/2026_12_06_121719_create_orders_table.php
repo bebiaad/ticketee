@@ -4,6 +4,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * On Supabase, `orders` already exists (created in the Supabase dashboard with
+ * its checks and triggers), so this migration does nothing there. It creates
+ * an equivalent table for local/test databases such as SQLite.
+ */
 return new class extends Migration
 {
     public function up(): void
@@ -14,27 +19,21 @@ return new class extends Migration
 
         Schema::create('orders', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->string('invoice_number', 64)->unique();
             $table->uuid('user_id')->index();
             $table->uuid('event_id')->index();
-            $table->string('status', 32)->default('pending_payment')->index();
-            $table->unsignedInteger('amount');
-            $table->unsignedSmallInteger('quantity');
-            $table->string('method', 32)->nullable();
-            $table->timestampTz('payment_due_at')->nullable();
+            $table->text('invoice_number')->nullable()->unique();
+            $table->string('return_token', 64)->nullable()->unique();
+            $table->integer('jumlah_tiket');
+            $table->integer('total_harga');
+            $table->text('status')->default('pending')->index();
+            $table->json('event_snapshot');
             $table->timestampTz('paid_at')->nullable();
-            $table->timestampTz('cancelled_at')->nullable();
-            $table->string('doku_request_id', 128)->nullable()->unique();
-            $table->string('doku_token_id', 128)->nullable();
-            $table->text('doku_payment_url')->nullable();
-            $table->string('doku_expired_date', 32)->nullable();
-            $table->json('doku_session')->nullable();
             $table->timestampsTz();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('orders');
+        // Never drop the Supabase-managed table.
     }
 };

@@ -4,14 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Enums\OrderStatus;
 use App\Http\Requests\StoreCheckoutOrderRequest;
+use App\Jobs\SendOrderETickets;
 use App\Models\Event;
 use App\Models\Order;
 use App\Models\Profile;
 use App\Services\Orders\CancelOrder;
 use App\Services\Orders\CreateCheckoutOrder;
+use App\Services\Orders\SyncDokuPaymentStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -52,16 +55,28 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function payment(Request $request, string $event): Response
+    public function payment(Request $request, string $event, SyncDokuPaymentStatus $syncPayment): Response|RedirectResponse
     {
         $order = $this->findOwnedOrder($request, $event, (string) $request->query('order'));
+
+        if ($order !== null) {
+            // Webhooks cannot reach localhost: ask DOKU directly when still pending.
+            $order = $syncPayment->handle($order);
+
+            if ($order->status === OrderStatus::Paid) {
+                return redirect()->route('events.success', [
+                    'event' => $order->event_id,
+                    'order' => $order->invoice_number,
+                ]);
+            }
+        }
 
         return Inertia::render('PaymentPage', [
             'eventId' => $event,
             'orderId' => $order !== null ? $order->invoice_number : $request->query('order'),
             'order' => $order?->loadMissing('tickets')->toFrontend(),
             'dashboard' => $request->boolean('dashboard'),
-            'pendingPayment' => $order?->status === OrderStatus::PendingPayment,
+            'pendingPayment' => $order?->status === OrderStatus::Pending,
             'pollUrl' => $order !== null ? route('orders.status', $order) : null,
         ]);
     }
@@ -90,10 +105,33 @@ class CheckoutController extends Controller
             ->with('status', 'Pesanan dibatalkan.');
     }
 
-    public function status(Request $request, Order $order): JsonResponse
+    /** "Kirim ulang e-tiket": emails every ticket of the buyer's paid order again. */
+    public function resendTickets(Request $request, Order $order): RedirectResponse
     {
         abort_unless($order->user_id === $request->user()?->getAuthIdentifier(), 404);
 
+        if ($order->status !== OrderStatus::Paid) {
+            throw ValidationException::withMessages([
+                'order' => 'E-tiket hanya bisa dikirim untuk pesanan yang sudah lunas.',
+            ]);
+        }
+
+        SendOrderETickets::dispatch($order->id, resend: true);
+
+        $sent = $order->tickets()->get()
+            ->filter(fn ($ticket) => $ticket->email_status['is_sent'] ?? false)
+            ->count();
+
+        return back()->with('status', $sent === $order->jumlah_tiket
+            ? 'E-tiket sudah dikirim ulang ke email peserta.'
+            : 'Sebagian e-tiket gagal dikirim. Coba lagi beberapa saat lagi.');
+    }
+
+    public function status(Request $request, Order $order, SyncDokuPaymentStatus $syncPayment): JsonResponse
+    {
+        abort_unless($order->user_id === $request->user()?->getAuthIdentifier(), 404);
+
+        $order = $syncPayment->handle($order);
         $order->loadMissing('tickets');
 
         return response()->json([

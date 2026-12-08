@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Str;
 use App\Enums\OrderStatus;
 use App\Models\DokuWebhookNotification;
 use App\Models\Event;
@@ -64,16 +65,15 @@ function pendingOrderForWebhook(): Order
         'user_id' => USER_ID,
         'event_id' => $event->id,
         'invoice_number' => 'ORD-2612-TEST',
-        'amount' => 20000,
-        'quantity' => 1,
-        'status' => OrderStatus::PendingPayment,
-        'method' => 'QRIS',
+        'total_harga' => 20000,
+        'jumlah_tiket' => 1,
+        'status' => OrderStatus::Pending,
     ]);
 
     $order->tickets()->create([
-        'name' => 'Aisyah Putri',
-        'email' => 'aisyah@kampus.ac.id',
-        'status' => 'Menunggu pembayaran',
+        'event_id' => $order->event_id,
+        'ticket_code' => 'TKT-'.strtoupper(Str::random(6)),
+        'peserta' => ['nama' => 'Aisyah Putri', 'email' => 'aisyah@kampus.ac.id'],
     ]);
 
     return $order;
@@ -112,7 +112,7 @@ test('a successful DOKU notification marks the order paid and issues tickets', f
 
     expect($order->status)->toBe(OrderStatus::Paid)
         ->and($order->paid_at)->not->toBeNull()
-        ->and($order->tickets()->whereNotNull('code')->count())->toBe(1)
+        ->and($order->toFrontend()['tickets'][0]['code'])->not->toBeNull()
         ->and($order->event->fresh()->tiket_terjual)->toBe(1)
         ->and(DokuWebhookNotification::count())->toBe(1);
 });
@@ -172,7 +172,7 @@ test('FAILED checkout notifications do not mark the order paid', function () {
         $webhook['body'],
     )->assertOk();
 
-    expect($order->fresh()->status)->toBe(OrderStatus::PendingPayment)
+    expect($order->fresh()->status)->toBe(OrderStatus::Pending)
         ->and($order->event->fresh()->tiket_terjual)->toBe(0)
         ->and(DokuWebhookNotification::count())->toBe(1);
 });
@@ -200,6 +200,6 @@ test('invalid webhook signatures are rejected', function () {
         ]),
     )->assertUnauthorized();
 
-    expect($order->fresh()->status)->toBe(OrderStatus::PendingPayment)
+    expect($order->fresh()->status)->toBe(OrderStatus::Pending)
         ->and(DokuWebhookNotification::count())->toBe(0);
 });

@@ -103,10 +103,23 @@ export default function ExploreEventPage() {
                 }
 
                 if (query) {
-                    const haystack =
-                        `${event.nama_event} ${event.organisasi} ${event.lokasi}`.toLowerCase();
+                    const haystack = [
+                        event.nama_event,
+                        event.organisasi,
+                        event.lokasi,
+                        event.kategori_event,
+                        event.deskripsi_event,
+                    ]
+                        .filter(Boolean)
+                        .join(' ')
+                        .toLowerCase();
 
-                    if (!haystack.includes(query)) {
+                    // Every word must appear somewhere, in any order.
+                    if (
+                        !query
+                            .split(/\s+/)
+                            .every((word) => haystack.includes(word))
+                    ) {
                         return false;
                     }
                 }

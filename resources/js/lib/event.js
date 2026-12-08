@@ -18,6 +18,23 @@ export function getRemaining(event) {
     return remainingOrderQuota(event);
 }
 
+export function isEventFinished(event, now = new Date()) {
+    return now > new Date(event.end_at);
+}
+
+/** Mirrors Event::isOpenForOrders() on the server. */
+export function isOrderingClosed(event, now = new Date()) {
+    return (
+        isEventFinished(event, now) ||
+        now > new Date(event.registration_close_at)
+    );
+}
+
+/** Mirrors Event::isDeletable() on the server. */
+export function canDeleteEvent(event, now = new Date()) {
+    return event.status === 'draft' || isEventFinished(event, now);
+}
+
 export function getRemainingTone(remaining) {
     if (remaining <= 15) {
         return 'text-red-500';

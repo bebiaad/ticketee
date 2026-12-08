@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Event;
+use App\Models\Order;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -203,7 +204,7 @@ test('users cannot edit or delete someone else\'s event', function () {
 
 test('deleting an event removes its poster', function () {
     Http::fake([STORAGE.'/*' => Http::response([])]);
-    $event = makeEvent();
+    $event = makeEvent(overrides: ['status' => 'draft']);
 
     actingAsSupabaseUser(makeProfile())
         ->delete(route('events.destroy', $event))
@@ -214,9 +215,42 @@ test('deleting an event removes its poster', function () {
         && $r['prefixes'] === [USER_ID.'/events/old.jpg']);
 });
 
-test('events with sold tickets cannot be deleted', function () {
-    $event = makeEvent();
-    $event->forceFill(['tiket_terjual' => 1])->save();
+test('published events that have not finished cannot be deleted', function () {
+    $event = makeEvent(overrides: [
+        'start_at' => now()->addDays(2),
+        'end_at' => now()->addDays(2)->addHours(3),
+        'registration_close_at' => now()->addDay(),
+    ]);
+
+    actingAsSupabaseUser(makeProfile())
+        ->delete(route('events.destroy', $event))
+        ->assertSessionHasErrors(['event' => 'Event hanya bisa dihapus jika masih draft atau sudah selesai.']);
+
+    expect(Event::count())->toBe(1);
+});
+
+test('finished events without orders can be deleted', function () {
+    Http::fake([STORAGE.'/*' => Http::response([])]);
+    $event = makeEvent(overrides: [
+        'start_at' => now()->subDays(2),
+        'end_at' => now()->subDay(),
+        'registration_close_at' => now()->subDays(3),
+    ]);
+
+    actingAsSupabaseUser(makeProfile())
+        ->delete(route('events.destroy', $event))
+        ->assertSessionHasNoErrors();
+
+    expect(Event::count())->toBe(0);
+});
+
+test('finished events with orders are kept so order history survives', function () {
+    $event = makeEvent(overrides: [
+        'start_at' => now()->subDays(2),
+        'end_at' => now()->subDay(),
+        'registration_close_at' => now()->subDays(3),
+    ]);
+    Order::factory()->paid()->create(['event_id' => $event->id]);
 
     actingAsSupabaseUser(makeProfile())
         ->delete(route('events.destroy', $event))

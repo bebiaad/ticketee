@@ -93,10 +93,9 @@ class DokuWebhookController extends Controller
                     return;
                 }
 
-                $channel = (string) data_get($payload, 'channel.id', data_get($payload, 'channel.name', 'QRIS'));
                 // MarkOrderPaid locks the order; DOKU SUCCESS remains source of truth
                 // even after local cancel when quota still allows fulfillment.
-                $markOrderPaid->handle($order, $channel !== '' ? $channel : 'QRIS');
+                $markOrderPaid->handle($order);
             });
         } catch (Throwable $exception) {
             Log::error('DOKU webhook processing failed.', [

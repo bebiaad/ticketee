@@ -16,6 +16,7 @@ import {
     show as eventShow,
     success as eventSuccess,
 } from '@/routes/events';
+import { resend as resendTickets } from '@/routes/orders/tickets';
 import { index as ticketsIndex } from '@/routes/tickets';
 
 function PageLayout({
@@ -60,7 +61,8 @@ export default function PaymentSuccessPage({
 }) {
     const { user } = useAuth();
     const event = getEvents().find((item) => item.id === eventId);
-    const [resendStatus, setResendStatus] = useState('');
+    const [resendStatus, setResendStatus] = useState(null);
+    const [isResending, setIsResending] = useState(false);
     const successPath = eventSuccess(eventId, {
         query: { order: orderId, dashboard: dashboard ? 1 : undefined },
     }).url;
@@ -71,8 +73,7 @@ export default function PaymentSuccessPage({
         user &&
         candidate?.id_user === user.id &&
         candidate.event_id === eventId &&
-        (candidate.status === 'sukses' ||
-            candidate.payment_status === 'paid') &&
+        candidate.status === 'sukses' &&
         Array.isArray(candidate.tickets)
             ? candidate
             : null;
@@ -135,10 +136,35 @@ export default function PaymentSuccessPage({
     }
 
     const isFree = order.total === 0;
+    const allSent = order.tickets.every(
+        (ticket) => ticket.status === 'E-tiket terkirim',
+    );
 
     function handleResend() {
-        setResendStatus('E-tiket sudah dikirim ulang ke email peserta.');
-        window.setTimeout(() => setResendStatus(''), 4000);
+        if (isResending) return;
+        router.post(
+            resendTickets(order.uuid).url,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setIsResending(true),
+                onFinish: () => setIsResending(false),
+                onSuccess: (page) =>
+                    setResendStatus({
+                        ok: true,
+                        message:
+                            page.props.flash?.status ??
+                            'E-tiket sudah dikirim ulang ke email peserta.',
+                    }),
+                onError: (errors) =>
+                    setResendStatus({
+                        ok: false,
+                        message:
+                            Object.values(errors)[0] ??
+                            'E-tiket gagal dikirim ulang.',
+                    }),
+            },
+        );
     }
 
     return (
@@ -179,8 +205,10 @@ export default function PaymentSuccessPage({
                         <strong className="font-semibold text-slate-900">
                             {event.nama_event}
                         </strong>{' '}
-                        sudah jadi milikmu. E-tiket sudah dikirim ke email
-                        setiap peserta.
+                        sudah jadi milikmu.{' '}
+                        {allSent
+                            ? 'E-tiket sudah dikirim ke email setiap peserta.'
+                            : 'Sebagian e-tiket belum terkirim ke email peserta. Kamu bisa mengirim ulang di bawah.'}
                     </p>
 
                     <div className="mt-4 grid grid-cols-1 divide-y divide-slate-100 rounded-xl border border-slate-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
@@ -275,9 +303,12 @@ export default function PaymentSuccessPage({
                         <button
                             type="button"
                             onClick={handleResend}
-                            className="font-semibold text-[#0070D6] hover:underline"
+                            disabled={isResending}
+                            className="font-semibold text-[#0070D6] hover:underline disabled:cursor-wait disabled:opacity-60"
                         >
-                            kirim ulang e-tiket
+                            {isResending
+                                ? 'mengirim ulang...'
+                                : 'kirim ulang e-tiket'}
                         </button>
                         .
                     </p>
@@ -285,9 +316,13 @@ export default function PaymentSuccessPage({
                     {resendStatus && (
                         <p
                             role="status"
-                            className="mt-2 text-sm font-medium text-[#146C2E]"
+                            className={`mt-2 text-sm font-medium ${
+                                resendStatus.ok
+                                    ? 'text-[#146C2E]'
+                                    : 'text-red-700'
+                            }`}
                         >
-                            {resendStatus}
+                            {resendStatus.message}
                         </p>
                     )}
                 </section>

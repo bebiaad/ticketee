@@ -3,6 +3,7 @@
 namespace App\Services\Orders;
 
 use App\Enums\OrderStatus;
+use App\Jobs\SendOrderETickets;
 use App\Models\Event;
 use App\Models\Order;
 use App\Models\Profile;
@@ -18,7 +19,7 @@ class CreateCheckoutOrder
 
     public function __construct(
         private readonly DokuCheckoutClient $doku,
-        private readonly IssueOrderTickets $issueOrderTickets,
+        private readonly TicketCodeGenerator $ticketCodes,
     ) {}
 
     /**
@@ -35,64 +36,57 @@ class CreateCheckoutOrder
             ]);
         }
 
-        if ($event->status !== 'published') {
-            throw ValidationException::withMessages([
-                'event' => 'Event tidak tersedia untuk dipesan.',
-            ]);
-        }
-
-        if ($event->registration_close_at->isPast()) {
-            throw ValidationException::withMessages([
-                'event' => 'Registrasi untuk event ini sudah ditutup.',
-            ]);
-        }
-
-        $amount = $event->harga_tiket * $quantity;
-        $isFree = $amount === 0;
-
-        $order = DB::transaction(function () use ($user, $event, $tickets, $quantity, $amount, $isFree) {
+        $order = DB::transaction(function () use ($user, $event, $tickets, $quantity) {
+            // Re-read under lock so status, schedule and quota are current.
             $lockedEvent = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
-            $remaining = EventTicketAvailability::remainingSeats($lockedEvent);
 
-            if ($quantity > $remaining) {
+            self::ensureOpenForOrders($lockedEvent);
+
+            if ($quantity > EventTicketAvailability::remainingSeats($lockedEvent)) {
                 throw ValidationException::withMessages([
                     'tickets' => 'Jumlah tiket melebihi kuota yang tersedia.',
                 ]);
             }
+
+            $amount = $lockedEvent->harga_tiket * $quantity;
+            $isFree = $amount === 0;
 
             $created = Order::create([
                 'invoice_number' => $this->uniqueInvoiceNumber(),
                 'return_token' => Str::random(64),
                 'user_id' => $user->id,
                 'event_id' => $lockedEvent->id,
-                'status' => $isFree ? OrderStatus::Paid : OrderStatus::PendingPayment,
-                'amount' => $amount,
-                'quantity' => $quantity,
-                'method' => $isFree ? 'Gratis' : null,
-                'payment_due_at' => $isFree
-                    ? null
-                    : now()->addMinutes((int) config('doku.payment_due_minutes', 720)),
+                'status' => $isFree ? OrderStatus::Paid : OrderStatus::Pending,
+                'jumlah_tiket' => $quantity,
+                'total_harga' => $amount,
+                'event_snapshot' => $lockedEvent->snapshot(),
                 'paid_at' => $isFree ? now() : null,
             ]);
 
-            foreach ($tickets as $ticket) {
+            $codes = $this->ticketCodes->generate($quantity);
+
+            foreach (array_values($tickets) as $index => $ticket) {
                 $created->tickets()->create([
-                    'name' => trim($ticket['name']),
-                    'email' => trim($ticket['email']),
-                    'status' => $isFree ? 'E-tiket terkirim' : 'Menunggu pembayaran',
+                    'event_id' => $lockedEvent->id,
+                    'ticket_code' => $codes[$index],
+                    'peserta' => [
+                        'nama' => trim($ticket['name']),
+                        'email' => trim($ticket['email']),
+                    ],
                 ]);
             }
 
             if ($isFree) {
-                $this->issueOrderTickets->handle($created);
                 $lockedEvent->increment('tiket_terjual', $quantity);
             }
 
             return $created->fresh(['tickets']);
         });
 
-        if ($isFree) {
-            return ['order' => $order, 'payment_url' => null];
+        if ($order->status === OrderStatus::Paid) {
+            SendOrderETickets::dispatch($order->id)->afterCommit();
+
+            return ['order' => $order->fresh(['tickets']), 'payment_url' => null];
         }
 
         $eventName = (string) ($event->detail['nama_event'] ?? 'Tiket event');
@@ -104,23 +98,19 @@ class CreateCheckoutOrder
                 throw $exception;
             }
 
-            $order->update([
-                'status' => OrderStatus::Failed,
-                'method' => 'QRIS',
-            ]);
+            // Releases the seat hold: only pending orders count as holds.
+            $order->update(['status' => OrderStatus::Failed]);
 
             throw ValidationException::withMessages([
                 'payment' => 'Gagal membuat sesi pembayaran DOKU. Coba lagi sebentar.',
             ]);
         }
 
-        $order->update([
-            'method' => 'QRIS',
-            'doku_request_id' => $session['request_id'],
-            'doku_token_id' => $session['token_id'],
-            'doku_payment_url' => $session['payment_url'],
-            'doku_expired_date' => $session['expired_date'],
-            'doku_session' => $session['raw'],
+        $order->rememberPaymentSession([
+            'request_id' => $session['request_id'],
+            'token_id' => $session['token_id'],
+            'payment_url' => $session['payment_url'],
+            'expired_date' => $session['expired_date'],
         ]);
 
         return [
@@ -129,13 +119,38 @@ class CreateCheckoutOrder
         ];
     }
 
+    /**
+     * Backend guard for the "Pesan Tiket" button: finished events and events
+     * whose registration has closed cannot be ordered.
+     */
+    public static function ensureOpenForOrders(Event $event): void
+    {
+        if ($event->status !== 'published') {
+            throw ValidationException::withMessages([
+                'event' => 'Event tidak tersedia untuk dipesan.',
+            ]);
+        }
+
+        if ($event->isFinished()) {
+            throw ValidationException::withMessages([
+                'event' => 'Event sudah selesai.',
+            ]);
+        }
+
+        if ($event->registration_close_at->isPast()) {
+            throw ValidationException::withMessages([
+                'event' => 'Registrasi untuk event ini sudah ditutup.',
+            ]);
+        }
+    }
+
     private function uniqueInvoiceNumber(): string
     {
         do {
             $invoice = sprintf(
                 'ORD-%s-%s',
                 now()->format('ym'),
-                strtoupper(Str::random(4)),
+                strtoupper(Str::random(6)),
             );
         } while (Order::query()->where('invoice_number', $invoice)->exists());
 

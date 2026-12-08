@@ -58,7 +58,7 @@ function getOrderNote(order) {
     }
 
     if (order.status === 'gagal') {
-        return 'Pembayaran ditolak';
+        return 'Pembayaran gagal atau dibatalkan';
     }
 
     if (order.total === 0) {

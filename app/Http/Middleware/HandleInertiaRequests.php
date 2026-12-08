@@ -3,6 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Models\Event;
+use App\Models\Profile;
+use App\Services\Dashboard\UserTicketData;
+use App\Services\Orders\EventTicketAvailability;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,13 +47,26 @@ class HandleInertiaRequests extends Middleware
             ],
             // Published/closed events plus the viewer's own drafts, from Supabase.
             // Read by getEvents() in resources/js/lib/organizer-events.js.
-            'events' => fn () => Event::query()
-                ->visibleTo($request->user()?->getAuthIdentifier())
-                ->orderBy('start_at')
-                ->get()
-                ->map(fn (Event $event) => $event->toFrontend()),
+            'events' => function () use ($request) {
+                $events = Event::query()
+                    ->visibleTo($request->user()?->getAuthIdentifier())
+                    ->orderBy('start_at')
+                    ->get();
+                $held = EventTicketAvailability::heldSeatsByEvent($events->modelKeys());
+
+                return $events->map(fn (Event $event) => $event->toFrontend($held[$event->id] ?? 0));
+            },
+            // The viewer's orders/tickets and the participants of the events they
+            // organize, from Supabase (read by resources/js/lib/order.js & check-in.js).
+            'myOrders' => fn () => $request->user() instanceof Profile
+                ? app(UserTicketData::class)->orders($request->user())
+                : [],
+            'organizerTickets' => fn () => $request->user() instanceof Profile
+                ? app(UserTicketData::class)->organizerTickets($request->user())
+                : [],
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
+                'checkIn' => fn () => $request->session()->get('checkIn'),
             ],
         ];
     }

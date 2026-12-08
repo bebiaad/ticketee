@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Str;
 use App\Enums\OrderStatus;
 use App\Models\Event;
 use App\Models\Order;
@@ -39,18 +40,17 @@ function lifecycleOrder(Event $event, array $overrides = []): Order
     $order = Order::factory()->create([
         'user_id' => USER_ID,
         'event_id' => $event->id,
-        'amount' => 20000,
-        'quantity' => 1,
-        'status' => OrderStatus::PendingPayment,
-        'method' => 'QRIS',
-        'payment_due_at' => now()->addHour(),
+        'total_harga' => 20000,
+        'jumlah_tiket' => 1,
+        'status' => OrderStatus::Pending,
+        'created_at' => now(),
         ...$overrides,
     ]);
 
     $order->tickets()->create([
-        'name' => 'Aisyah Putri',
-        'email' => 'aisyah@kampus.ac.id',
-        'status' => 'Menunggu pembayaran',
+        'event_id' => $order->event_id,
+        'ticket_code' => 'TKT-'.strtoupper(Str::random(6)),
+        'peserta' => ['nama' => 'Aisyah Putri', 'email' => 'aisyah@kampus.ac.id'],
     ]);
 
     return $order->fresh('tickets');
@@ -61,7 +61,7 @@ function postLifecycleWebhook(Order $order, string $requestId = 'lifecycle-1'): 
     $payload = [
         'order' => [
             'invoice_number' => $order->invoice_number,
-            'amount' => $order->amount,
+            'amount' => $order->total_harga,
         ],
         'transaction' => [
             'status' => 'SUCCESS',
@@ -105,7 +105,7 @@ test('cancel does not overwrite an order that was paid concurrently', function (
     $event = lifecycleEvent();
     $order = lifecycleOrder($event);
 
-    app(MarkOrderPaid::class)->handle($order, 'QRIS');
+    app(MarkOrderPaid::class)->handle($order);
     expect($order->fresh()->status)->toBe(OrderStatus::Paid);
 
     app(CancelOrder::class)->handle($order->fresh());
@@ -120,13 +120,12 @@ test('DOKU SUCCESS after local cancel still fulfills when quota allows', functio
     $order = lifecycleOrder($event);
 
     app(CancelOrder::class)->handle($order);
-    expect($order->fresh()->status)->toBe(OrderStatus::Cancelled);
+    expect($order->fresh()->status)->toBe(OrderStatus::Failed);
 
     postLifecycleWebhook($order->fresh(), 'after-cancel');
 
     expect($order->fresh()->status)->toBe(OrderStatus::Paid)
-        ->and($order->fresh()->cancelled_at)->toBeNull()
-        ->and($order->tickets()->whereNotNull('code')->count())->toBe(1)
+        ->and($order->fresh()->paid_at)->not->toBeNull()
         ->and($event->fresh()->tiket_terjual)->toBe(1);
 });
 
@@ -134,7 +133,7 @@ test('late DOKU SUCCESS fulfills when quota remains', function () {
     makeProfile();
     $event = lifecycleEvent(['quota_tiket' => 5]);
     $order = lifecycleOrder($event, [
-        'payment_due_at' => now()->subHour(),
+        'created_at' => now()->subMinutes(Order::paymentWindowMinutes() + 60),
     ]);
 
     postLifecycleWebhook($order, 'late-ok');
@@ -149,16 +148,15 @@ test('DOKU SUCCESS fails safely without overselling when quota is gone', functio
     $event->forceFill(['tiket_terjual' => 1])->save();
 
     $order = lifecycleOrder($event, [
-        'payment_due_at' => now()->subHour(),
-        'status' => OrderStatus::Cancelled,
-        'cancelled_at' => now()->subMinutes(5),
+        'created_at' => now()->subMinutes(Order::paymentWindowMinutes() + 60),
+        'status' => OrderStatus::Failed,
     ]);
 
     postLifecycleWebhook($order, 'oversell');
 
     expect($order->fresh()->status)->toBe(OrderStatus::Failed)
         ->and($event->fresh()->tiket_terjual)->toBe(1)
-        ->and($order->tickets()->whereNotNull('code')->count())->toBe(0);
+        ->and($order->fresh()->toFrontend()['tickets'][0]['code'])->toBeNull();
 });
 
 test('cancelled SUCCESS does not steal seats from other live pending holds', function () {
@@ -167,26 +165,25 @@ test('cancelled SUCCESS does not steal seats from other live pending holds', fun
 
     $activeHold = lifecycleOrder($event, [
         'invoice_number' => 'ORD-2612-HOLD',
-        'payment_due_at' => now()->addHour(),
-        'status' => OrderStatus::PendingPayment,
+        'created_at' => now(),
+        'status' => OrderStatus::Pending,
     ]);
 
     $cancelled = lifecycleOrder($event, [
         'invoice_number' => 'ORD-2612-CANC',
-        'payment_due_at' => now()->subHour(),
-        'status' => OrderStatus::Cancelled,
-        'cancelled_at' => now()->subMinutes(5),
+        'created_at' => now()->subMinutes(Order::paymentWindowMinutes() + 60),
+        'status' => OrderStatus::Failed,
     ]);
 
     postLifecycleWebhook($cancelled, 'steal-hold');
 
     expect($cancelled->fresh()->status)->toBe(OrderStatus::Failed)
-        ->and($activeHold->fresh()->status)->toBe(OrderStatus::PendingPayment)
+        ->and($activeHold->fresh()->status)->toBe(OrderStatus::Pending)
         ->and($event->fresh()->tiket_terjual)->toBe(0)
-        ->and($cancelled->tickets()->whereNotNull('code')->count())->toBe(0);
+        ->and($cancelled->fresh()->toFrontend()['tickets'][0]['code'])->toBeNull();
 });
 
-test('owned checkout cancel uses conditional pending_payment update', function () {
+test('owned checkout cancel uses conditional pending update', function () {
     $profile = makeProfile();
     $event = lifecycleEvent();
     $order = lifecycleOrder($event);
@@ -198,7 +195,7 @@ test('owned checkout cancel uses conditional pending_payment update', function (
         ]))
         ->assertRedirect(route('events.show', $event));
 
-    expect($order->fresh()->status)->toBe(OrderStatus::Cancelled);
+    expect($order->fresh()->status)->toBe(OrderStatus::Failed);
 
     actingAsSupabaseUser($profile)
         ->post(route('events.checkout.cancel', [
@@ -207,19 +204,18 @@ test('owned checkout cancel uses conditional pending_payment update', function (
         ]))
         ->assertRedirect(route('events.show', $event));
 
-    expect($order->fresh()->status)->toBe(OrderStatus::Cancelled);
+    expect($order->fresh()->status)->toBe(OrderStatus::Failed);
 });
 
 test('signed doku cancel posts do not downgrade a paid order', function () {
     makeProfile();
     $event = lifecycleEvent();
     $order = lifecycleOrder($event);
-    app(MarkOrderPaid::class)->handle($order, 'QRIS');
+    app(MarkOrderPaid::class)->handle($order);
 
     $url = URL::temporarySignedRoute('payments.doku.cancel.store', now()->addHour(), [
         'invoice' => $order->invoice_number,
         'token' => $order->return_token,
-        'event' => $order->event_id,
     ]);
 
     $this->post($url)->assertRedirect(route('events.show', $order->event_id));
