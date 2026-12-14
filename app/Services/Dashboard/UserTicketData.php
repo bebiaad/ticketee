@@ -7,8 +7,10 @@ use App\Models\Event;
 use App\Models\Order;
 use App\Models\Profile;
 use App\Models\Ticket;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Reads the signed-in user's orders, tickets and check-ins from Supabase
@@ -16,7 +18,7 @@ use Illuminate\Support\Collection;
  */
 class UserTicketData
 {
-    private const ACTIVITY_LIMIT = 10;
+    private const ACTIVITY_LIMIT = 5;
 
     /**
      * Every order the user placed, newest first, with its tickets.
@@ -63,6 +65,52 @@ class UserTicketData
                     'by_name' => $ticket->check_in['by_name'] ?? '',
                 ],
             ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Every ticket of one event the user organizes, whatever its order status,
+     * for the "Kelola Event" table. Codes of unpaid orders stay hidden.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function eventParticipants(Profile $user, string $eventId): array
+    {
+        if (! Str::isUuid($eventId) || ! Event::query()->whereKey($eventId)->where('owner_id', $user->id)->exists()) {
+            return [];
+        }
+
+        return Ticket::query()
+            ->with('order')
+            ->where('event_id', $eventId)
+            ->whereHas('order')
+            ->orderBy('created_at')
+            ->get()
+            ->map(function (Ticket $ticket) {
+                $order = $ticket->order;
+                $isPaid = $order->status === OrderStatus::Paid;
+                $orderStatus = $order->isExpired() ? 'gagal' : $order->status->uiLabel();
+
+                return [
+                    'id_tiket' => $ticket->id,
+                    'kode_tiket' => $isPaid ? $ticket->ticket_code : null,
+                    'id_event' => $ticket->event_id,
+                    'nama_peserta' => $ticket->peserta['nama'] ?? '',
+                    'email_peserta' => $ticket->peserta['email'] ?? '',
+                    'no_pesanan' => $order->invoice_number,
+                    'status_pesanan' => $orderStatus,
+                    'status_etiket' => match (true) {
+                        $isPaid => ($ticket->email_status['is_sent'] ?? false) ? 'terkirim' : 'belum terkirim',
+                        $orderStatus === 'pending' => 'menunggu pembayaran',
+                        default => 'pesanan gagal',
+                    },
+                    'check_in' => $ticket->check_in === null ? null : [
+                        'at' => $ticket->check_in['at'] ?? null,
+                        'by_name' => $ticket->check_in['by_name'] ?? '',
+                    ],
+                ];
+            })
             ->values()
             ->all();
     }
@@ -183,14 +231,14 @@ class UserTicketData
         return Event::query()->where('owner_id', $user->id)->pluck('id')->all();
     }
 
-    /** @return \Illuminate\Database\Eloquent\Builder<Ticket> */
+    /** @return Builder<Ticket> */
     private function paidTicketsQuery()
     {
         return Ticket::query()->whereHas('order', fn ($query) => $query->where('status', OrderStatus::Paid));
     }
 
     /**
-     * @param  \Illuminate\Database\Eloquent\Builder<Ticket>  $query
+     * @param  Builder<Ticket>  $query
      * @return Collection<int, Ticket>
      */
     private function checkedInTickets($query): Collection

@@ -1,9 +1,9 @@
-import { Head, Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import EventCard from '@/components/EventCard';
-import Footer from '@/components/Footer';
-import Navbar from '@/components/Navbar';
-import { getEvents } from '@/lib/organizer-events';
+import { Head, Link } from "@inertiajs/react";
+import { useEffect, useState } from "react";
+import EventCard from "@/components/EventCard";
+import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
+import { getEvents } from "@/lib/organizer-events";
 import {
     formatLongDate,
     formatPrice,
@@ -12,26 +12,26 @@ import {
     getRemaining,
     getPublishedEvents,
     isOrderingClosed,
-} from '@/lib/event';
-import { home } from '@/routes';
+} from "@/lib/event";
+import { home } from "@/routes";
 import {
     checkout as eventCheckout,
     index as eventsIndex,
-} from '@/routes/events';
+} from "@/routes/events";
 
 export default function EventDetailPage({ event: eventId }) {
     const event = getEvents().find(
-        (item) => item.id === eventId && item.status !== 'draft',
+        (item) => item.id === eventId && item.status !== "draft",
     );
     const remaining = event ? getRemaining(event) : 0;
     const maxQuantity = Math.min(5, Math.max(remaining, 1));
 
     const [quantity, setQuantity] = useState(Math.min(1, maxQuantity));
-    const [shareStatus, setShareStatus] = useState('');
+    const [shareStatus, setShareStatus] = useState("");
 
     useEffect(() => {
         setQuantity(Math.min(1, maxQuantity));
-        setShareStatus('');
+        setShareStatus("");
     }, [eventId, maxQuantity]);
 
     if (!event) {
@@ -92,8 +92,8 @@ export default function EventDetailPage({ event: eventId }) {
         }
 
         await navigator.clipboard.writeText(shareUrl);
-        setShareStatus('Tautan disalin');
-        window.setTimeout(() => setShareStatus(''), 2000);
+        setShareStatus("Tautan disalin");
+        window.setTimeout(() => setShareStatus(""), 2000);
     }
 
     return (
@@ -151,10 +151,10 @@ export default function EventDetailPage({ event: eventId }) {
                             </h2>
                             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-600">
                                 <li>
-                                    Registrasi ditutup{' '}
+                                    Registrasi ditutup{" "}
                                     {formatRegistrationClose(
                                         event.registration_close_at,
-                                    )}{' '}
+                                    )}{" "}
                                     atau saat kuota habis.
                                 </li>
                                 <li>
@@ -214,7 +214,7 @@ export default function EventDetailPage({ event: eventId }) {
                                         </p>
                                     </div>
                                     <p className="mt-4 text-right text-xs text-slate-500">
-                                        Sisa {remaining} dari{' '}
+                                        Sisa {remaining} dari{" "}
                                         {event.quota_tiket}
                                     </p>
                                 </div>
@@ -274,7 +274,7 @@ export default function EventDetailPage({ event: eventId }) {
                                 {isClosed ? (
                                     <div
                                         className="group relative mt-5"
-                                        title="Event sudah selesai"
+                                        title="Registrasi sudah ditutup"
                                     >
                                         <button
                                             type="button"
@@ -289,7 +289,7 @@ export default function EventDetailPage({ event: eventId }) {
                                             role="tooltip"
                                             className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-white opacity-0 shadow transition-opacity group-hover:opacity-100"
                                         >
-                                            Event sudah selesai
+                                            Registrasi sudah ditutup
                                         </span>
                                     </div>
                                 ) : isSoldOut ? (
@@ -318,7 +318,7 @@ export default function EventDetailPage({ event: eventId }) {
                                     onClick={handleShare}
                                     className="mt-4 w-full rounded-lg border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
                                 >
-                                    {shareStatus || 'Bagikan event'}
+                                    {shareStatus || "Bagikan event"}
                                 </button>
                             </div>
                         </div>
