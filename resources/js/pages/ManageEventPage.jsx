@@ -100,7 +100,7 @@ function EventOverview({ event, participants }) {
                 />
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-blue-700">
-                        {event.status}
+                        {event.display_status}
                     </p>
                     <h1 className="mt-1 text-2xl font-bold">
                         {event.nama_event}
@@ -120,7 +120,7 @@ function EventOverview({ event, participants }) {
                             Lihat halaman publik
                         </Link>
                     )}
-                    {event.status === "published" && (
+                    {event.status !== "draft" && (
                         <Link
                             href={checkIn({ query: { event: event.id } })}
                             className={organizerPrimary}

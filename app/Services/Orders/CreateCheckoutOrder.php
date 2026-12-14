@@ -125,23 +125,17 @@ class CreateCheckoutOrder
      */
     public static function ensureOpenForOrders(Event $event): void
     {
-        if ($event->status !== 'published') {
-            throw ValidationException::withMessages([
-                'event' => 'Event tidak tersedia untuk dipesan.',
-            ]);
+        if ($event->isOpenForOrders()) {
+            return;
         }
 
-        if ($event->isFinished()) {
-            throw ValidationException::withMessages([
-                'event' => 'Event sudah selesai.',
-            ]);
-        }
-
-        if ($event->registration_close_at->isPast()) {
-            throw ValidationException::withMessages([
-                'event' => 'Registrasi untuk event ini sudah ditutup.',
-            ]);
-        }
+        throw ValidationException::withMessages([
+            'event' => match ($event->displayStatus()) {
+                Event::DISPLAY_FINISHED => 'Event sudah selesai.',
+                Event::DISPLAY_ONGOING, Event::DISPLAY_REGISTRATION_CLOSED => 'Registrasi untuk event ini sudah ditutup.',
+                default => 'Event tidak tersedia untuk dipesan.',
+            },
+        ]);
     }
 
     private function uniqueInvoiceNumber(): string

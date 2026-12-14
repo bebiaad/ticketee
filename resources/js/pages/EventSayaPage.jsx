@@ -1,70 +1,73 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
-import DashboardLayout from '@/components/DashboardLayout';
-import { useAuth } from '@/components/AuthProvider';
+import { Head, Link, router } from "@inertiajs/react";
+import { useEffect, useRef, useState } from "react";
+import DashboardLayout from "@/components/DashboardLayout";
+import { useAuth } from "@/components/AuthProvider";
 import {
     PencilIcon,
     PlusIcon,
     SearchIcon,
     TrashIcon,
-} from '@/components/DashboardIcons';
-import { formatEventDateRange, getOwnedEvents } from '@/lib/dashboard';
-import { canDeleteEvent, formatPrice, getCategoryAccent } from '@/lib/event';
-import { login as loginPage } from '@/routes';
+} from "@/components/DashboardIcons";
+import { formatEventDateRange, getOwnedEvents } from "@/lib/dashboard";
+import {
+    EVENT_STATUS,
+    canDeleteEvent,
+    formatPrice,
+    getCategoryAccent,
+} from "@/lib/event";
+import { login as loginPage } from "@/routes";
 import {
     create as createEvent,
     destroy as destroyEvent,
     edit as editEvent,
     mine as eventsMine,
     manage as manageEvent,
-} from '@/routes/events';
+} from "@/routes/events";
 
+// Tabs, badges and order follow event.display_status (Event::displayStatus()).
 const eventTabs = [
-    { key: 'all', label: 'Semua' },
-    { key: 'published', label: 'Published' },
-    { key: 'draft', label: 'Draft' },
-    { key: 'closed', label: 'Closed' },
+    { key: "all", label: "Semua" },
+    { key: EVENT_STATUS.PUBLISHED, label: "Published" },
+    { key: EVENT_STATUS.REGISTRATION_CLOSED, label: "Registrasi ditutup" },
+    { key: EVENT_STATUS.ONGOING, label: "Berlangsung" },
+    { key: EVENT_STATUS.DRAFT, label: "Draft" },
+    { key: EVENT_STATUS.FINISHED, label: "Selesai" },
 ];
 
 const statusOrder = {
-    published: 0,
-    draft: 1,
-    closed: 2,
+    [EVENT_STATUS.ONGOING]: 0,
+    [EVENT_STATUS.PUBLISHED]: 1,
+    [EVENT_STATUS.REGISTRATION_CLOSED]: 2,
+    [EVENT_STATUS.DRAFT]: 3,
+    [EVENT_STATUS.FINISHED]: 4,
 };
 
 const statusStyles = {
-    published: {
-        label: 'Published',
-        className: 'bg-[#E7F6EC] text-[#146C2E]',
-    },
-    draft: {
-        label: 'Draft',
-        className: 'bg-[#F2F4F7] text-[#475467]',
-    },
-    closed: {
-        label: 'Closed',
-        className: 'bg-[#0B2545] text-white',
-    },
+    [EVENT_STATUS.PUBLISHED]: "bg-[#E7F6EC] text-[#146C2E]",
+    [EVENT_STATUS.ONGOING]: "bg-[#E0F0FF] text-[#00539F]",
+    [EVENT_STATUS.REGISTRATION_CLOSED]: "bg-[#FFF4E5] text-[#93370D]",
+    [EVENT_STATUS.DRAFT]: "bg-[#F2F4F7] text-[#475467]",
+    [EVENT_STATUS.FINISHED]: "bg-[#0B2545] text-white",
 };
 
 const secondaryButtonClass =
-    'inline-flex h-9 items-center justify-center rounded-lg border border-[#D0D5DD] bg-white px-3.5 text-[13px] font-semibold whitespace-nowrap text-[#101828] transition hover:bg-[#F9FAFB]';
+    "inline-flex h-9 items-center justify-center rounded-lg border border-[#D0D5DD] bg-white px-3.5 text-[13px] font-semibold whitespace-nowrap text-[#101828] transition hover:bg-[#F9FAFB]";
 
 const iconButtonClass =
-    'inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D0D5DD] bg-white text-[#344054] transition hover:bg-[#F9FAFB]';
+    "inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D0D5DD] bg-white text-[#344054] transition hover:bg-[#F9FAFB]";
 
 function StatusBadge({ status }) {
-    const style = statusStyles[status] ?? statusStyles.draft;
-    const isClosed = status === 'closed';
+    const className = statusStyles[status] ?? statusStyles[EVENT_STATUS.DRAFT];
+    const isFinished = status === EVENT_STATUS.FINISHED;
 
     return (
         <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${style.className}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${className}`}
         >
             <span
-                className={`h-1.5 w-1.5 rounded-full ${isClosed ? 'bg-white' : 'bg-current'}`}
+                className={`h-1.5 w-1.5 rounded-full ${isFinished ? "bg-white" : "bg-current"}`}
             />
-            {style.label}
+            {status}
         </span>
     );
 }
@@ -92,22 +95,22 @@ function matchesSearch(query, ...values) {
         return true;
     }
 
-    return values.filter(Boolean).join(' ').toLowerCase().includes(query);
+    return values.filter(Boolean).join(" ").toLowerCase().includes(query);
 }
 
 export default function EventSayaPage() {
     const { user } = useAuth();
-    const [search, setSearch] = useState('');
-    const [tableSearch, setTableSearch] = useState('');
-    const [activeTab, setActiveTab] = useState('all');
+    const [search, setSearch] = useState("");
+    const [tableSearch, setTableSearch] = useState("");
+    const [activeTab, setActiveTab] = useState("all");
     const [selectedEvent, setSelectedEvent] = useState(null);
-    const [deleteError, setDeleteError] = useState('');
+    const [deleteError, setDeleteError] = useState("");
     const deleteDialog = useRef(null);
 
     function confirmDelete() {
         if (!canDeleteEvent(selectedEvent)) {
             setDeleteError(
-                'Event hanya bisa dihapus jika masih draft atau sudah selesai.',
+                "Event hanya bisa dihapus jika masih draft atau sudah selesai.",
             );
             return;
         }
@@ -116,7 +119,7 @@ export default function EventSayaPage() {
             onSuccess: () => deleteDialog.current.close(),
             onError: (errors) =>
                 setDeleteError(
-                    Object.values(errors)[0] ?? 'Event gagal dihapus.',
+                    Object.values(errors)[0] ?? "Event gagal dihapus.",
                 ),
         });
     }
@@ -147,14 +150,15 @@ export default function EventSayaPage() {
 
     const events = [...getOwnedEvents(user.id)].sort(
         (first, second) =>
-            (statusOrder[first.status] ?? 3) -
-                (statusOrder[second.status] ?? 3) ||
+            (statusOrder[first.display_status] ?? 5) -
+                (statusOrder[second.display_status] ?? 5) ||
             new Date(first.start_at) - new Date(second.start_at),
     );
 
     const counts = events.reduce(
         (totals, event) => {
-            totals[event.status] = (totals[event.status] ?? 0) + 1;
+            totals[event.display_status] =
+                (totals[event.display_status] ?? 0) + 1;
             totals.all += 1;
 
             return totals;
@@ -174,7 +178,7 @@ export default function EventSayaPage() {
     const tableQuery = tableSearch.trim().toLowerCase();
 
     const filteredEvents = events.filter((event) => {
-        if (activeTab !== 'all' && event.status !== activeTab) {
+        if (activeTab !== "all" && event.display_status !== activeTab) {
             return false;
         }
 
@@ -226,7 +230,11 @@ export default function EventSayaPage() {
                 <div className="mt-6 flex flex-col divide-y divide-[#EEF0F3] overflow-hidden rounded-[14px] border border-[#E4E7EC] bg-white lg:flex-row lg:divide-x lg:divide-y-0">
                     <SummaryItem
                         label="Event aktif"
-                        value={counts.published ?? 0}
+                        value={
+                            (counts[EVENT_STATUS.PUBLISHED] ?? 0) +
+                            (counts[EVENT_STATUS.REGISTRATION_CLOSED] ?? 0) +
+                            (counts[EVENT_STATUS.ONGOING] ?? 0)
+                        }
                         suffix={`dari ${events.length} event`}
                     />
                     <SummaryItem label="Tiket terjual" value={totalSold} />
@@ -236,7 +244,7 @@ export default function EventSayaPage() {
                     />
                     <SummaryItem
                         label="Menunggu dipublikasikan"
-                        value={`${counts.draft ?? 0} draft`}
+                        value={`${counts[EVENT_STATUS.DRAFT] ?? 0} draft`}
                     />
                 </div>
 
@@ -254,8 +262,8 @@ export default function EventSayaPage() {
                                         aria-pressed={isActive}
                                         className={`flex h-11 shrink-0 items-center gap-1.5 border-b-2 px-3.5 text-sm transition ${
                                             isActive
-                                                ? 'border-[#006FD6] font-semibold text-[#00539F]'
-                                                : 'border-transparent font-medium text-[#5B6472] hover:text-[#101828]'
+                                                ? "border-[#006FD6] font-semibold text-[#00539F]"
+                                                : "border-transparent font-medium text-[#5B6472] hover:text-[#101828]"
                                         }`}
                                     >
                                         {tab.label}
@@ -375,7 +383,7 @@ export default function EventSayaPage() {
                                                         )}
                                                     </p>
                                                     <p className="text-[12px] whitespace-nowrap text-[#5B6472]">
-                                                        Tutup reg.{' '}
+                                                        Tutup reg.{" "}
                                                         {formatEventDateRange(
                                                             event.registration_close_at,
                                                             event.registration_close_at,
@@ -401,8 +409,8 @@ export default function EventSayaPage() {
                                                             <div
                                                                 className={`h-full rounded-full ${
                                                                     isSoldOut
-                                                                        ? 'bg-[#0B2545]'
-                                                                        : 'bg-[#006FD6]'
+                                                                        ? "bg-[#0B2545]"
+                                                                        : "bg-[#006FD6]"
                                                                 }`}
                                                                 style={{
                                                                     width: `${soldPercentage}%`,
@@ -413,7 +421,9 @@ export default function EventSayaPage() {
                                                 </td>
                                                 <td className="px-4 py-3.5">
                                                     <StatusBadge
-                                                        status={event.status}
+                                                        status={
+                                                            event.display_status
+                                                        }
                                                     />
                                                 </td>
                                                 <td className="px-4 py-3.5">
@@ -450,7 +460,7 @@ export default function EventSayaPage() {
                                                                         event,
                                                                     );
                                                                     setDeleteError(
-                                                                        '',
+                                                                        "",
                                                                     );
                                                                     deleteDialog.current.showModal();
                                                                 }}
@@ -474,13 +484,13 @@ export default function EventSayaPage() {
                                         >
                                             <p className="text-sm font-semibold text-[#101828]">
                                                 {tableQuery || query
-                                                    ? 'Tidak ada event yang cocok'
-                                                    : 'Belum ada event di tab ini'}
+                                                    ? "Tidak ada event yang cocok"
+                                                    : "Belum ada event di tab ini"}
                                             </p>
                                             <p className="mt-1 text-sm text-[#5B6472]">
                                                 {tableQuery || query
-                                                    ? 'Coba kata kunci lain.'
-                                                    : 'Event yang kamu buat sebagai panitia akan tampil di sini.'}
+                                                    ? "Coba kata kunci lain."
+                                                    : "Event yang kamu buat sebagai panitia akan tampil di sini."}
                                             </p>
                                         </td>
                                     </tr>

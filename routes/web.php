@@ -19,6 +19,7 @@ Route::inertia('/', 'HomePage')->name('home');
 
 Route::get('/dashboard', fn (Request $request, UserTicketData $data) => Inertia::render('DashboardPage', [
     'activities' => $request->user() instanceof Profile ? $data->activities($request->user()) : [],
+    'ongoingEvents' => $request->user() instanceof Profile ? $data->ongoingEvents($request->user()) : [],
 ]))->name('dashboard');
 
 Route::inertia('/events', 'ExploreEventPage')->name('events.index');

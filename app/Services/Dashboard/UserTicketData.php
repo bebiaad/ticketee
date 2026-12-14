@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Order;
 use App\Models\Profile;
 use App\Models\Ticket;
+use App\Services\Orders\EventTicketAvailability;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -65,6 +66,34 @@ class UserTicketData
                     'by_name' => $ticket->check_in['by_name'] ?? '',
                 ],
             ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The dashboard's "Event yang Sedang Berlangsung": the user's events that
+     * are not "Selesai" (Event::displayStatus()), ongoing ones first, then by
+     * nearest start_at. Finished events stay in `events` for the statistics
+     * and the Event Saya page.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function ongoingEvents(Profile $user): array
+    {
+        $events = Event::query()
+            ->where('owner_id', $user->id)
+            ->notFinished()
+            ->orderBy('start_at')
+            ->get();
+        $held = EventTicketAvailability::heldSeatsByEvent($events->modelKeys());
+
+        return $events
+            ->sortBy([
+                fn (Event $a, Event $b) => ($a->displayStatus() === Event::DISPLAY_ONGOING ? 0 : 1)
+                    <=> ($b->displayStatus() === Event::DISPLAY_ONGOING ? 0 : 1),
+                fn (Event $a, Event $b) => $a->start_at <=> $b->start_at,
+            ])
+            ->map(fn (Event $event) => $event->toFrontend($held[$event->id] ?? 0))
             ->values()
             ->all();
     }
@@ -212,7 +241,7 @@ class UserTicketData
                     $event->id,
                     $eventNames[$event->id] ?? '',
                     'Panitia',
-                    ucfirst($event->status),
+                    $event->displayStatus(),
                     'neutral',
                 )));
         }
