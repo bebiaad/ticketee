@@ -6,8 +6,21 @@ const accentByCategory = Object.fromEntries(
     homeData.categories.map((category) => [category.name, category.accent]),
 );
 
-export function getPublishedEvents() {
-    return getEvents().filter((event) => event.status === 'published');
+/**
+ * Labels of Event::displayStatus() on the server: the one status source
+ * for every page. Read it from `event.display_status`, never from dates.
+ */
+export const EVENT_STATUS = {
+    DRAFT: 'Draft',
+    FINISHED: 'Selesai',
+    ONGOING: 'Berlangsung',
+    REGISTRATION_CLOSED: 'Registrasi ditutup',
+    PUBLISHED: 'Published',
+};
+
+/** Events anyone may see: published and closed (finished), not drafts. */
+export function getPublicEvents() {
+    return getEvents().filter((event) => event.status !== 'draft');
 }
 
 export function getCategoryAccent(kategoriEvent) {
@@ -18,21 +31,19 @@ export function getRemaining(event) {
     return remainingOrderQuota(event);
 }
 
-export function isEventFinished(event, now = new Date()) {
-    return now > new Date(event.end_at);
+/** Mirrors Event::isFinished(): closed, or past end_at. */
+export function isEventFinished(event) {
+    return event.display_status === EVENT_STATUS.FINISHED;
 }
 
 /** Mirrors Event::isOpenForOrders() on the server. */
-export function isOrderingClosed(event, now = new Date()) {
-    return (
-        isEventFinished(event, now) ||
-        now > new Date(event.registration_close_at)
-    );
+export function isOrderingClosed(event) {
+    return event.display_status !== EVENT_STATUS.PUBLISHED;
 }
 
 /** Mirrors Event::isDeletable() on the server. */
-export function canDeleteEvent(event, now = new Date()) {
-    return event.status === 'draft' || isEventFinished(event, now);
+export function canDeleteEvent(event) {
+    return event.status === 'draft' || isEventFinished(event);
 }
 
 export function getRemainingTone(remaining) {

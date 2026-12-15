@@ -1,7 +1,7 @@
-import { create as createEvent } from '@/routes/events';
-import { Link } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
-import { useAuth } from '@/components/AuthProvider';
+import { create as createEvent } from "@/routes/events";
+import { Link } from "@inertiajs/react";
+import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
 import {
     BellIcon,
     CloseIcon,
@@ -10,10 +10,10 @@ import {
     MenuIcon,
     PlusIcon,
     SearchIcon,
-} from '@/components/DashboardIcons';
-import { getInitials } from '@/lib/user';
-import { dashboard as dashboardPage } from '@/routes';
-import { index as eventsIndex } from '@/routes/events';
+} from "@/components/DashboardIcons";
+import { getInitials } from "@/lib/user";
+import { dashboard as dashboardPage } from "@/routes";
+import { index as eventsIndex } from "@/routes/events";
 
 export default function DashboardNavbar({
     search,
@@ -36,10 +36,10 @@ export default function DashboardNavbar({
             }
         }
 
-        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener("mousedown", handleClickOutside);
 
         return () =>
-            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
     function handleLogout() {
@@ -110,15 +110,6 @@ export default function DashboardNavbar({
                         <PlusIcon className="h-4 w-4" />
                         Buat Event
                     </a>
-
-                    <button
-                        type="button"
-                        aria-label="Notifikasi"
-                        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-100"
-                    >
-                        <BellIcon className="h-5 w-5" />
-                        <span className="absolute top-2.5 right-2.5 h-1.5 w-1.5 rounded-full bg-[#F04438]" />
-                    </button>
 
                     <div ref={userMenuRef} className="relative">
                         <button

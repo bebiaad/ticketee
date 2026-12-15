@@ -5,7 +5,7 @@ import EventCard from '@/components/EventCard';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
 import homeData from '@/data/home.json';
-import { getPublishedEvents } from '@/lib/event';
+import { getPublicEvents } from '@/lib/event';
 import { exploreUrl } from '@/lib/explore-query';
 import { index as eventsIndex } from '@/routes/events';
 
@@ -214,7 +214,7 @@ export default function Home() {
                     </div>
 
                     <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {getPublishedEvents()
+                        {getPublicEvents()
                             .slice(0, 6)
                             .map((event) => (
                                 <EventCard key={event.id} event={event} />

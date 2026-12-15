@@ -36,7 +36,9 @@ class CheckoutController extends Controller
         /** @var Profile $user */
         $user = $request->user();
 
-        abort_unless($event->status === 'published', 404);
+        // Drafts are hidden; closed/finished events get a clear error from
+        // CreateCheckoutOrder::ensureOpenForOrders() (Event::isOpenForOrders()).
+        abort_if($event->status === 'draft', 404);
 
         /** @var list<array{name: string, email: string}> $tickets */
         $tickets = $request->validated('tickets');
