@@ -1,5 +1,4 @@
 import { remainingOrderQuota } from '@/lib/order';
-import { getEvents } from '@/lib/organizer-events';
 import homeData from '@/data/home.json';
 
 const accentByCategory = Object.fromEntries(
@@ -17,11 +16,6 @@ export const EVENT_STATUS = {
     REGISTRATION_CLOSED: 'Registrasi ditutup',
     PUBLISHED: 'Published',
 };
-
-/** Events anyone may see: published and closed (finished), not drafts. */
-export function getPublicEvents() {
-    return getEvents().filter((event) => event.status !== 'draft');
-}
 
 export function getCategoryAccent(kategoriEvent) {
     return accentByCategory[kategoriEvent] ?? '#2F8BF5';

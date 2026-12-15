@@ -109,6 +109,17 @@ class Event extends Model
     }
 
     /**
+     * Events in the public lists: display_status "Published", "Registrasi
+     * ditutup" or "Berlangsung". The event page itself is not limited by this.
+     *
+     * @param  Builder<Event>  $query
+     */
+    public function scopePubliclyListed(Builder $query, ?CarbonInterface $now = null): void
+    {
+        $query->where('status', '!=', 'draft')->notFinished($now);
+    }
+
+    /**
      * The one status shown everywhere (dashboard, Event Saya, event detail,
      * Jelajahi Event). Derived from the dates, so it is right even when the
      * scheduler has not run. Mirrored by `display_status` in toFrontend().
