@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Support\Str;
 use App\Enums\OrderStatus;
 use App\Models\Event;
 use App\Models\Order;
@@ -8,6 +7,7 @@ use App\Services\Doku\DokuSignature;
 use App\Services\Orders\CancelOrder;
 use App\Services\Orders\MarkOrderPaid;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     fakeSupabaseConfig();
