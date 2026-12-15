@@ -29,7 +29,7 @@ class CheckInController extends Controller
             'code.required' => 'Masukkan kode tiket.',
         ]);
 
-        $event = Event::query()->find($data['event']);
+        $event = Event::query()->whereKey($data['event'])->first();
 
         // Closed (finished) events stay open for check-in: the scheduler may
         // close an event while participants are still arriving.

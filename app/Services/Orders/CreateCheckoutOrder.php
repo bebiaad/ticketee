@@ -65,7 +65,7 @@ class CreateCheckoutOrder
 
             $codes = $this->ticketCodes->generate($quantity);
 
-            foreach (array_values($tickets) as $index => $ticket) {
+            foreach ($tickets as $index => $ticket) {
                 $created->tickets()->create([
                     'event_id' => $lockedEvent->id,
                     'ticket_code' => $codes[$index],
