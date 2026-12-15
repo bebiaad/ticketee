@@ -123,11 +123,12 @@ class EventController extends Controller
 
         $time = fn (string $value) => Carbon::parse($value, Event::TIMEZONE)->utc();
 
+        // Publish intent always sets published, including after the
+        // scheduler closed the event — otherwise a reschedule would stay
+        // stuck as closed in the database.
         $event->fill([
             'detail' => $detail,
-            'status' => $data['intent'] === 'draft'
-                ? 'draft'
-                : ($event->status === 'closed' ? 'closed' : 'published'),
+            'status' => $data['intent'] === 'draft' ? 'draft' : 'published',
             'start_at' => $time($data['start_at']),
             'end_at' => $time($data['end_at']),
             'registration_close_at' => $time($data['registration_close_at']),

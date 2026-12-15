@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import EventCard from '@/components/EventCard';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
-import { getPublishedEvents } from '@/lib/event';
+import { getPublicEvents } from '@/lib/event';
 import {
     EXPLORE_CATEGORIES,
     EXPLORE_DEFAULTS,
@@ -96,7 +96,7 @@ export default function ExploreEventPage() {
         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
         const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
-        return getPublishedEvents()
+        return getPublicEvents()
             .filter((event) => {
                 if (category !== 'Semua' && event.kategori_event !== category) {
                     return false;

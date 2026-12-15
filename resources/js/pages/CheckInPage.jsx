@@ -30,7 +30,8 @@ function CheckInForm({ user, eventId }) {
     const [processing, setProcessing] = useState(false);
     const { flash } = usePage().props;
     const events = getOwnedEvents(user.id).filter(
-        (event) => event.status === 'published',
+        // Closed (finished) events stay open for check-in.
+        (event) => event.status !== 'draft',
     );
     const event = eventId
         ? events.find((item) => item.id === eventId)

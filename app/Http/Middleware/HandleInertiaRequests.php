@@ -52,7 +52,11 @@ class HandleInertiaRequests extends Middleware
                     ->visibleTo($request->user()?->getAuthIdentifier())
                     ->orderBy('start_at')
                     ->get();
-                $held = EventTicketAvailability::heldSeatsByEvent($events->modelKeys());
+                $eventIds = [];
+                foreach ($events as $event) {
+                    $eventIds[] = $event->id;
+                }
+                $held = EventTicketAvailability::heldSeatsByEvent($eventIds);
 
                 return $events->map(fn (Event $event) => $event->toFrontend($held[$event->id] ?? 0));
             },

@@ -3,7 +3,6 @@ import { Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import {
-    BellIcon,
     CloseIcon,
     GridIcon,
     LogoutIcon,
@@ -110,15 +109,6 @@ export default function DashboardNavbar({
                         <PlusIcon className="h-4 w-4" />
                         Buat Event
                     </a>
-
-                    <button
-                        type="button"
-                        aria-label="Notifikasi"
-                        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-100"
-                    >
-                        <BellIcon className="h-5 w-5" />
-                        <span className="absolute top-2.5 right-2.5 h-1.5 w-1.5 rounded-full bg-[#F04438]" />
-                    </button>
 
                     <div ref={userMenuRef} className="relative">
                         <button

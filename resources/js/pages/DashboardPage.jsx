@@ -138,7 +138,9 @@ function TicketCard({ holding }) {
 
 export default function DashboardPage() {
     const { user } = useAuth();
-    const { activities = [] } = usePage().props;
+    // ongoingEvents: the user's events that are not "Selesai", already
+    // filtered and ordered by the server (UserTicketData::ongoingEvents()).
+    const { activities = [], ongoingEvents = [] } = usePage().props;
     const [search, setSearch] = useState('');
     const dashboardPath = dashboardPage().url;
     const loginPath = loginPage({
@@ -185,7 +187,7 @@ export default function DashboardPage() {
     const visibleTicketHoldings = query
         ? filteredTicketHoldings
         : filteredTicketHoldings.slice(0, 3);
-    const filteredOwnedEvents = ownedEvents.filter((event) =>
+    const filteredOngoingEvents = ongoingEvents.filter((event) =>
         matchesSearch(
             query,
             event.nama_event,
@@ -327,8 +329,8 @@ export default function DashboardPage() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
-                                    {filteredOwnedEvents.length > 0 ? (
-                                        filteredOwnedEvents.map((event) => {
+                                    {filteredOngoingEvents.length > 0 ? (
+                                        filteredOngoingEvents.map((event) => {
                                             const status =
                                                 getEventStatus(event);
                                             const soldPercentage = Math.min(
@@ -405,7 +407,7 @@ export default function DashboardPage() {
                                             >
                                                 {query
                                                     ? 'Tidak ada event yang cocok dengan pencarian.'
-                                                    : 'Belum ada event yang kamu kelola.'}
+                                                    : 'Tidak ada event yang sedang membuka registrasi atau berjalan.'}
                                             </td>
                                         </tr>
                                     )}

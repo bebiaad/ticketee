@@ -9,6 +9,7 @@ import {
     formatPrice,
     formatShortSchedule,
     getRemaining,
+    isEventFinished,
     isOrderingClosed,
 } from '@/lib/event';
 import { getInitials } from '@/lib/user';
@@ -49,7 +50,7 @@ export default function EventCheckoutPage({
 }) {
     const { user } = useAuth();
     const event = getEvents().find(
-        (item) => item.id === eventId && item.status === 'published',
+        (item) => item.id === eventId && item.status !== 'draft',
     );
     const remaining = event ? getRemaining(event) : 0;
     const maxQuantity = Math.max(1, Math.min(MAX_TICKETS, remaining));
@@ -125,7 +126,9 @@ export default function EventCheckoutPage({
                     <main className="flex flex-1 items-center justify-center px-4 py-24 text-center">
                         <div>
                             <h1 className="text-2xl font-bold text-slate-900">
-                                Event sudah selesai
+                                {isEventFinished(event)
+                                    ? 'Event sudah selesai'
+                                    : 'Registrasi sudah ditutup'}
                             </h1>
                             <p className="mt-2 text-sm text-slate-500">
                                 Pendaftaran untuk {event.nama_event} sudah

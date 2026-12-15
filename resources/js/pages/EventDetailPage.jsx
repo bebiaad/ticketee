@@ -10,7 +10,8 @@ import {
     formatRegistrationClose,
     formatTimeRange,
     getRemaining,
-    getPublishedEvents,
+    getPublicEvents,
+    isEventFinished,
     isOrderingClosed,
 } from '@/lib/event';
 import { home } from '@/routes';
@@ -62,16 +63,19 @@ export default function EventDetailPage({ event: eventId }) {
 
     const isSoldOut = remaining <= 0;
     const isClosed = isOrderingClosed(event);
+    const closedReason = isEventFinished(event)
+        ? 'Event sudah selesai'
+        : 'Registrasi sudah ditutup';
     const subtotal = event.harga_tiket * quantity;
-    const currentEventIndex = getPublishedEvents().findIndex(
+    const currentEventIndex = getPublicEvents().findIndex(
         (item) => item.id === event.id,
     );
     const otherEvents = (
         currentEventIndex === -1
-            ? getPublishedEvents()
+            ? getPublicEvents()
             : [
-                  ...getPublishedEvents().slice(currentEventIndex + 1),
-                  ...getPublishedEvents().slice(0, currentEventIndex),
+                  ...getPublicEvents().slice(currentEventIndex + 1),
+                  ...getPublicEvents().slice(0, currentEventIndex),
               ]
     ).slice(0, 3);
 
@@ -274,7 +278,7 @@ export default function EventDetailPage({ event: eventId }) {
                                 {isClosed ? (
                                     <div
                                         className="group relative mt-5"
-                                        title="Event sudah selesai"
+                                        title={closedReason}
                                     >
                                         <button
                                             type="button"
@@ -289,7 +293,7 @@ export default function EventDetailPage({ event: eventId }) {
                                             role="tooltip"
                                             className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-white opacity-0 shadow transition-opacity group-hover:opacity-100"
                                         >
-                                            Event sudah selesai
+                                            {closedReason}
                                         </span>
                                     </div>
                                 ) : isSoldOut ? (

@@ -1,4 +1,5 @@
 import { getCheckIns } from '@/lib/check-in';
+import { EVENT_STATUS } from '@/lib/event';
 import { getMyTickets } from '@/lib/order';
 import { getEvents } from '@/lib/organizer-events';
 
@@ -77,24 +78,20 @@ export function getCountdownLabel(startAt, endAt, now = new Date()) {
     return 'Selesai';
 }
 
-export function getEventStatus(event, now = new Date()) {
-    const start = new Date(event.start_at);
-    const end = new Date(event.end_at);
-    const registrationClose = new Date(event.registration_close_at);
+const eventStatusTones = {
+    [EVENT_STATUS.ONGOING]: 'green',
+    [EVENT_STATUS.PUBLISHED]: 'blue',
+    [EVENT_STATUS.REGISTRATION_CLOSED]: 'slate',
+    [EVENT_STATUS.FINISHED]: 'slate',
+    [EVENT_STATUS.DRAFT]: 'slate',
+};
 
-    if (now >= start && now <= end) {
-        return { label: 'Berlangsung', tone: 'green' };
-    }
-
-    if (now > end) {
-        return { label: 'Selesai', tone: 'slate' };
-    }
-
-    if (now <= registrationClose) {
-        return { label: 'Registrasi dibuka', tone: 'blue' };
-    }
-
-    return { label: 'Registrasi ditutup', tone: 'slate' };
+/** Event::displayStatus() from the server, with its badge tone. */
+export function getEventStatus(event) {
+    return {
+        label: event.display_status,
+        tone: eventStatusTones[event.display_status] ?? 'slate',
+    };
 }
 
 export function getCheckInLabel(event, now = new Date()) {

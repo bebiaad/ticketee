@@ -7,8 +7,11 @@ use App\Models\Event;
 use App\Models\Order;
 use App\Models\Profile;
 use App\Models\Ticket;
+use App\Services\Orders\EventTicketAvailability;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Reads the signed-in user's orders, tickets and check-ins from Supabase
@@ -16,7 +19,7 @@ use Illuminate\Support\Collection;
  */
 class UserTicketData
 {
-    private const ACTIVITY_LIMIT = 10;
+    private const ACTIVITY_LIMIT = 5;
 
     /**
      * Every order the user placed, newest first, with its tickets.
@@ -25,14 +28,14 @@ class UserTicketData
      */
     public function orders(Profile $user): array
     {
-        return Order::query()
-            ->with('tickets')
-            ->where('user_id', $user->id)
-            ->latest()
-            ->get()
-            ->map(fn (Order $order) => $order->toFrontend())
-            ->values()
-            ->all();
+        return $this->toList(
+            Order::query()
+                ->with('tickets')
+                ->where('user_id', $user->id)
+                ->latest()
+                ->get()
+                ->map(fn (Order $order) => $order->toFrontend()),
+        );
     }
 
     /**
@@ -48,23 +51,101 @@ class UserTicketData
             return [];
         }
 
-        return $this->paidTicketsQuery()
-            ->whereIn('event_id', $eventIds)
-            ->orderBy('created_at')
-            ->get()
-            ->map(fn (Ticket $ticket) => [
-                'kode_tiket' => $ticket->ticket_code,
-                'id_event' => $ticket->event_id,
-                'nama_peserta' => $ticket->peserta['nama'] ?? '',
-                'email_peserta' => $ticket->peserta['email'] ?? '',
-                'status_etiket' => ($ticket->email_status['is_sent'] ?? false) ? 'terkirim' : 'belum terkirim',
-                'check_in' => $ticket->check_in === null ? null : [
-                    'at' => $ticket->check_in['at'] ?? null,
-                    'by_name' => $ticket->check_in['by_name'] ?? '',
-                ],
-            ])
-            ->values()
-            ->all();
+        return $this->toList(
+            $this->paidTicketsQuery()
+                ->whereIn('event_id', $eventIds)
+                ->orderBy('created_at')
+                ->get()
+                ->map(fn (Ticket $ticket) => [
+                    'kode_tiket' => $ticket->ticket_code,
+                    'id_event' => $ticket->event_id,
+                    'nama_peserta' => $ticket->peserta['nama'] ?? '',
+                    'email_peserta' => $ticket->peserta['email'] ?? '',
+                    'status_etiket' => ($ticket->email_status['is_sent'] ?? false) ? 'terkirim' : 'belum terkirim',
+                    'check_in' => $ticket->check_in === null ? null : [
+                        'at' => $ticket->check_in['at'] ?? null,
+                        'by_name' => $ticket->check_in['by_name'] ?? '',
+                    ],
+                ]),
+        );
+    }
+
+    /**
+     * The dashboard's "Event yang Sedang Berlangsung": the user's events that
+     * are not "Selesai" (Event::displayStatus()), ongoing ones first, then by
+     * nearest start_at. Finished events stay in `events` for the statistics
+     * and the Event Saya page.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function ongoingEvents(Profile $user): array
+    {
+        $events = Event::query()
+            ->where('owner_id', $user->id)
+            ->notFinished()
+            ->orderBy('start_at')
+            ->get();
+        $eventIds = [];
+        foreach ($events as $event) {
+            $eventIds[] = $event->id;
+        }
+        $held = EventTicketAvailability::heldSeatsByEvent($eventIds);
+
+        return $this->toList(
+            $events
+                ->sortBy([
+                    fn (Event $a, Event $b) => ($a->displayStatus() === Event::DISPLAY_ONGOING ? 0 : 1)
+                        <=> ($b->displayStatus() === Event::DISPLAY_ONGOING ? 0 : 1),
+                    fn (Event $a, Event $b) => $a->start_at <=> $b->start_at,
+                ])
+                ->map(fn (Event $event) => $event->toFrontend($held[$event->id] ?? 0)),
+        );
+    }
+
+    /**
+     * Every ticket of one event the user organizes, whatever its order status,
+     * for the "Kelola Event" table. Codes of unpaid orders stay hidden.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function eventParticipants(Profile $user, string $eventId): array
+    {
+        if (! Str::isUuid($eventId) || ! Event::query()->whereKey($eventId)->where('owner_id', $user->id)->exists()) {
+            return [];
+        }
+
+        return $this->toList(
+            Ticket::query()
+                ->with('order')
+                ->where('event_id', $eventId)
+                ->whereHas('order')
+                ->orderBy('created_at')
+                ->get()
+                ->map(function (Ticket $ticket) {
+                    $order = $ticket->order;
+                    $isPaid = $order->status === OrderStatus::Paid;
+                    $orderStatus = $order->isExpired() ? 'gagal' : $order->status->uiLabel();
+
+                    return [
+                        'id_tiket' => $ticket->id,
+                        'kode_tiket' => $isPaid ? $ticket->ticket_code : null,
+                        'id_event' => $ticket->event_id,
+                        'nama_peserta' => $ticket->peserta['nama'] ?? '',
+                        'email_peserta' => $ticket->peserta['email'] ?? '',
+                        'no_pesanan' => $order->invoice_number,
+                        'status_pesanan' => $orderStatus,
+                        'status_etiket' => match (true) {
+                            $isPaid => ($ticket->email_status['is_sent'] ?? false) ? 'terkirim' : 'belum terkirim',
+                            $orderStatus === 'pending' => 'menunggu pembayaran',
+                            default => 'pesanan gagal',
+                        },
+                        'check_in' => $ticket->check_in === null ? null : [
+                            'at' => $ticket->check_in['at'] ?? null,
+                            'by_name' => $ticket->check_in['by_name'] ?? '',
+                        ],
+                    ];
+                }),
+        );
     }
 
     /**
@@ -164,33 +245,54 @@ class UserTicketData
                     $event->id,
                     $eventNames[$event->id] ?? '',
                     'Panitia',
-                    ucfirst($event->status),
+                    $event->displayStatus(),
                     'neutral',
                 )));
         }
 
-        return $activities
-            ->filter(fn (array $activity) => $activity['time'] !== null)
-            ->sortByDesc('time')
-            ->take(self::ACTIVITY_LIMIT)
-            ->values()
-            ->all();
+        return $this->toList(
+            $activities
+                ->filter(fn (array $activity) => $activity['time'] !== null)
+                ->sortByDesc('time')
+                ->take(self::ACTIVITY_LIMIT),
+        );
     }
 
     /** @return list<string> */
     private function ownedEventIds(Profile $user): array
     {
-        return Event::query()->where('owner_id', $user->id)->pluck('id')->all();
+        $ids = [];
+        foreach (Event::query()->where('owner_id', $user->id)->pluck('id') as $id) {
+            $ids[] = (string) $id;
+        }
+
+        return $ids;
     }
 
-    /** @return \Illuminate\Database\Eloquent\Builder<Ticket> */
+    /**
+     * @template T
+     *
+     * @param  iterable<T>  $items
+     * @return list<T>
+     */
+    private function toList(iterable $items): array
+    {
+        $list = [];
+        foreach ($items as $item) {
+            $list[] = $item;
+        }
+
+        return $list;
+    }
+
+    /** @return Builder<Ticket> */
     private function paidTicketsQuery()
     {
         return Ticket::query()->whereHas('order', fn ($query) => $query->where('status', OrderStatus::Paid));
     }
 
     /**
-     * @param  \Illuminate\Database\Eloquent\Builder<Ticket>  $query
+     * @param  Builder<Ticket>  $query
      * @return Collection<int, Ticket>
      */
     private function checkedInTickets($query): Collection

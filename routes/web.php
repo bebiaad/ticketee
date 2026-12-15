@@ -6,6 +6,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DokuPaymentController;
 use App\Http\Controllers\DokuWebhookController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\OrganizerTicketController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TicketController;
 use App\Models\Profile;
@@ -18,6 +19,7 @@ Route::inertia('/', 'HomePage')->name('home');
 
 Route::get('/dashboard', fn (Request $request, UserTicketData $data) => Inertia::render('DashboardPage', [
     'activities' => $request->user() instanceof Profile ? $data->activities($request->user()) : [],
+    'ongoingEvents' => $request->user() instanceof Profile ? $data->ongoingEvents($request->user()) : [],
 ]))->name('dashboard');
 
 Route::inertia('/events', 'ExploreEventPage')->name('events.index');
@@ -79,6 +81,13 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:10,1')
         ->name('tickets.resend');
 
+    // Organizer resends one participant's e-ticket from "Kelola Event". Limited
+    // to once per minute per ticket inside the controller (friendly message).
+    Route::post('/event-saya/{event}/tiket/{ticket}/kirim-ulang', [OrganizerTicketController::class, 'resend'])
+        ->whereUuid(['event', 'ticket'])
+        ->middleware('throttle:30,1')
+        ->name('events.tickets.resend');
+
     Route::get('/orders/{order}/status', [CheckoutController::class, 'status'])
         ->whereUuid('order')
         ->name('orders.status');
@@ -113,8 +122,9 @@ Route::get('/event-saya/{event}/edit', fn (string $event) => Inertia::render('Ev
     'eventId' => $event,
 ]))->name('events.edit');
 
-Route::get('/event-saya/{event}/kelola', fn (string $event) => Inertia::render('ManageEventPage', [
+Route::get('/event-saya/{event}/kelola', fn (Request $request, string $event, UserTicketData $data) => Inertia::render('ManageEventPage', [
     'eventId' => $event,
+    'participants' => $request->user() instanceof Profile ? $data->eventParticipants($request->user(), $event) : [],
 ]))->name('events.manage');
 
 Route::get('/check-in', fn (Request $request) => Inertia::render('CheckInPage', [

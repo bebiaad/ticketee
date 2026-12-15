@@ -26,6 +26,8 @@ class SendOrderETickets implements ShouldQueue
     public function __construct(
         public readonly string $orderId,
         public readonly bool $resend = false,
+        /** Only this ticket of the order (organizer "kirim ulang" per ticket). */
+        public readonly ?string $ticketId = null,
     ) {}
 
     public function handle(): void
@@ -37,6 +39,7 @@ class SendOrderETickets implements ShouldQueue
         }
 
         $order->tickets
+            ->when($this->ticketId !== null, fn ($tickets) => $tickets->where('id', $this->ticketId))
             ->sortBy('ticket_code')
             ->each(function (Ticket $ticket) use ($order) {
                 if (! $this->resend && ($ticket->email_status['is_sent'] ?? false)) {

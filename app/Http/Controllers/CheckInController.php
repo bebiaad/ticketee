@@ -29,9 +29,11 @@ class CheckInController extends Controller
             'code.required' => 'Masukkan kode tiket.',
         ]);
 
-        $event = Event::query()->find($data['event']);
+        $event = Event::query()->whereKey($data['event'])->first();
 
-        if ($event === null || $event->owner_id !== $user->id || $event->status !== 'published') {
+        // Closed (finished) events stay open for check-in: the scheduler may
+        // close an event while participants are still arriving.
+        if ($event === null || $event->owner_id !== $user->id || $event->status === 'draft') {
             throw ValidationException::withMessages([
                 'code' => 'Check-in tidak tersedia untuk event ini.',
             ]);

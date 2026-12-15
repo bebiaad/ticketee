@@ -393,7 +393,7 @@ function EventForm({ event }) {
                         >
                             {saving
                                 ? 'Menyimpan...'
-                                : event?.status === 'published'
+                                : event && event.status !== 'draft'
                                   ? 'Simpan Perubahan'
                                   : 'Publikasikan Event'}
                         </button>

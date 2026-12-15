@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services\Doku;
 
 use App\Models\Order;
@@ -12,8 +13,7 @@ use RuntimeException;
 
 class DokuCheckoutClient
 {
-    public function __construct(private readonly DokuSignature $signature)
-    {}
+    public function __construct(private readonly DokuSignature $signature) {}
 
     /**
      * Create a DOKU Checkout payment session for the order.
@@ -27,8 +27,8 @@ class DokuCheckoutClient
 
         $requestId = (string) Str::uuid();
         $timestamp = now()->utc()->format('Y-m-d\TH:i:s\Z');
-        $payload   = $this->payload($order, $customer, $eventName);
-        $rawBody   = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $payload = $this->payload($order, $customer, $eventName);
+        $rawBody = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         if ($rawBody === false) {
             throw new RuntimeException('Unable to encode DOKU checkout payload.');
@@ -55,14 +55,14 @@ class DokuCheckoutClient
             );
         } catch (RequestException $exception) {
             throw new RuntimeException(
-                'DOKU Checkout request failed: ' . $exception->response->body(),
+                'DOKU Checkout request failed: '.$exception->response->body(),
                 previous: $exception,
             );
         }
 
         /** @var array<string, mixed> $json */
-        $json       = $response->json() ?? [];
-        $payment    = data_get($json, 'response.payment', []);
+        $json = $response->json() ?? [];
+        $payment = data_get($json, 'response.payment', []);
         $paymentUrl = data_get($payment, 'url');
 
         if (! is_string($paymentUrl) || $paymentUrl === '') {
@@ -70,11 +70,11 @@ class DokuCheckoutClient
         }
 
         return [
-            'payment_url'  => $paymentUrl,
-            'token_id'     => data_get($payment, 'token_id'),
+            'payment_url' => $paymentUrl,
+            'token_id' => data_get($payment, 'token_id'),
             'expired_date' => data_get($payment, 'expired_date'),
-            'request_id'   => $requestId,
-            'raw'          => $json,
+            'request_id' => $requestId,
+            'raw' => $json,
         ];
     }
 
@@ -88,7 +88,7 @@ class DokuCheckoutClient
     {
         [$clientId, $secretKey, $baseUrl] = $this->credentials();
 
-        $path      = str_replace('{invoice}', rawurlencode($invoiceNumber), (string) config('doku.status_path'));
+        $path = str_replace('{invoice}', rawurlencode($invoiceNumber), (string) config('doku.status_path'));
         $requestId = (string) Str::uuid();
         $timestamp = now()->utc()->format('Y-m-d\TH:i:s\Z');
         $signature = $this->signature->sign(
@@ -111,7 +111,7 @@ class DokuCheckoutClient
         }
 
         if ($response->failed()) {
-            throw new RuntimeException('DOKU Check Status request failed: ' . $response->body());
+            throw new RuntimeException('DOKU Check Status request failed: '.$response->body());
         }
 
         $status = data_get($json, 'transaction.status');
@@ -120,7 +120,7 @@ class DokuCheckoutClient
         return [
             'status' => is_string($status) && $status !== '' ? strtoupper($status) : null,
             'amount' => is_numeric($amount) ? (int) $amount : null,
-            'raw'    => $json,
+            'raw' => $json,
         ];
     }
 
@@ -129,7 +129,7 @@ class DokuCheckoutClient
      */
     private function credentials(): array
     {
-        $clientId  = (string) config('doku.client_id');
+        $clientId = (string) config('doku.client_id');
         $secretKey = (string) config('doku.secret_key');
 
         if ($clientId === '' || $secretKey === '') {
@@ -145,12 +145,12 @@ class DokuCheckoutClient
             ->acceptJson()
             ->connectTimeout(5)
             ->timeout(20)
-            ->retry(2, 200, fn(\Throwable $exception): bool => $exception instanceof ConnectionException, throw: false)
+            ->retry(2, 200, fn (\Throwable $exception): bool => $exception instanceof ConnectionException, throw: false)
             ->withHeaders([
-                'Client-Id'         => $clientId,
-                'Request-Id'        => $requestId,
+                'Client-Id' => $clientId,
+                'Request-Id' => $requestId,
                 'Request-Timestamp' => $timestamp,
-                'Signature'         => $signature,
+                'Signature' => $signature,
             ]);
     }
 
@@ -160,28 +160,28 @@ class DokuCheckoutClient
     private function payload(Order $order, Profile $customer, string $eventName): array
     {
         $body = [
-            'order'    => [
-                'amount'              => $order->total_harga,
-                'invoice_number'      => $order->invoice_number,
-                'currency'            => 'IDR',
-                'callback_url'        => $this->returnUrl($order),
+            'order' => [
+                'amount' => $order->total_harga,
+                'invoice_number' => $order->invoice_number,
+                'currency' => 'IDR',
+                'callback_url' => $this->returnUrl($order),
                 'callback_url_result' => $this->returnUrl($order),
                 'callback_url_cancel' => $this->cancelUrl($order),
-                'auto_redirect'       => (bool) config('doku.auto_redirect'),
-                'line_items'          => [
+                'auto_redirect' => (bool) config('doku.auto_redirect'),
+                'line_items' => [
                     [
-                        'name'     => Str::limit($eventName !== '' ? $eventName : 'Tiket event', 255),
-                        'price'    => (int) ($order->total_harga / max(1, $order->jumlah_tiket)),
+                        'name' => Str::limit($eventName !== '' ? $eventName : 'Tiket event', 255),
+                        'price' => (int) ($order->total_harga / max(1, $order->jumlah_tiket)),
                         'quantity' => $order->jumlah_tiket,
                     ],
                 ],
             ],
-            'payment'  => [
+            'payment' => [
                 'payment_due_date' => (int) config('doku.payment_due_minutes', 720),
             ],
             'customer' => [
-                'id'    => $customer->id,
-                'name'  => $customer->nama() !== '' ? $customer->nama() : 'Ticketee User',
+                'id' => $customer->id,
+                'name' => $customer->nama() !== '' ? $customer->nama() : 'Ticketee User',
                 'email' => $customer->email,
             ],
         ];
@@ -227,7 +227,7 @@ class DokuCheckoutClient
 
         return [
             'invoice' => $order->invoice_number,
-            'token'   => $token,
+            'token' => $token,
         ];
     }
 }
