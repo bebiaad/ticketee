@@ -1,16 +1,16 @@
-import { Link } from "@inertiajs/react";
-import { useState } from "react";
+import { Link } from '@inertiajs/react';
+import { useState } from 'react';
 import OrganizerLayout, {
     organizerAction,
     organizerPanel,
     organizerPrimary,
-} from "@/components/OrganizerLayout";
-import { getCheckIns } from "@/lib/check-in";
-import { getOwnedEvents, formatEventDateRange } from "@/lib/dashboard";
-import { formatPrice } from "@/lib/event";
-import { useResendETickets } from "@/lib/resend-e-tickets";
-import { checkIn, edit, manage, mine, show } from "@/routes/events";
-import { resend as resendTicket } from "@/routes/events/tickets";
+} from '@/components/OrganizerLayout';
+import { getCheckIns } from '@/lib/check-in';
+import { getOwnedEvents, formatEventDateRange } from '@/lib/dashboard';
+import { formatPrice } from '@/lib/event';
+import { useResendETickets } from '@/lib/resend-e-tickets';
+import { checkIn, edit, manage, mine, show } from '@/routes/events';
+import { resend as resendTicket } from '@/routes/events/tickets';
 
 // Mirrors OrganizerTicketController::RESEND_DECAY_SECONDS.
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -37,10 +37,10 @@ export default function ManageEventPage({ eventId, participants = [] }) {
 }
 
 function EventOverview({ event, participants }) {
-    const [search, setSearch] = useState("");
+    const [search, setSearch] = useState('');
     const checked = getCheckIns(event.id);
     const paidCount = participants.filter(
-        (ticket) => ticket.status_pesanan === "sukses",
+        (ticket) => ticket.status_pesanan === 'sukses',
     ).length;
     const query = search.trim().toLowerCase();
     const matches = participants.filter((ticket) =>
@@ -49,7 +49,7 @@ function EventOverview({ event, participants }) {
             ticket.email_peserta,
             ticket.kode_tiket,
             ticket.no_pesanan,
-        ].some((value) => (value ?? "").toLowerCase().includes(query)),
+        ].some((value) => (value ?? '').toLowerCase().includes(query)),
     );
 
     function exportParticipants() {
@@ -60,22 +60,22 @@ function EventOverview({ event, participants }) {
             return '"' + safe.replaceAll('"', '""') + '"';
         };
         const csv = [
-            ["Peserta", "Email", "No. pesanan", "Kode tiket"],
+            ['Peserta', 'Email', 'No. pesanan', 'Kode tiket'],
             ...matches.map((ticket) => [
                 ticket.nama_peserta,
                 ticket.email_peserta,
                 ticket.no_pesanan,
-                ticket.kode_tiket ?? "",
+                ticket.kode_tiket ?? '',
             ]),
         ]
-            .map((row) => row.map(cell).join(","))
-            .join("\r\n");
+            .map((row) => row.map(cell).join(','))
+            .join('\r\n');
         const url = URL.createObjectURL(
-            new Blob([csv], { type: "text/csv;charset=utf-8" }),
+            new Blob([csv], { type: 'text/csv;charset=utf-8' }),
         );
-        const link = document.createElement("a");
+        const link = document.createElement('a');
         link.href = url;
-        link.download = "peserta.csv";
+        link.download = 'peserta.csv';
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
@@ -85,12 +85,12 @@ function EventOverview({ event, participants }) {
             <p className="text-sm">
                 <Link href={mine()} className="text-blue-700">
                     Event Saya
-                </Link>{" "}
+                </Link>{' '}
                 / {event.nama_event}
             </p>
             <section
                 className={
-                    organizerPanel + " flex flex-wrap items-center gap-5"
+                    organizerPanel + ' flex flex-wrap items-center gap-5'
                 }
             >
                 <img
@@ -106,8 +106,8 @@ function EventOverview({ event, participants }) {
                         {event.nama_event}
                     </h1>
                     <p className="mt-2 text-sm text-slate-600">
-                        {event.organisasi} ·{" "}
-                        {formatEventDateRange(event.start_at, event.end_at)} ·{" "}
+                        {event.organisasi} ·{' '}
+                        {formatEventDateRange(event.start_at, event.end_at)} ·{' '}
                         {event.lokasi}
                     </p>
                 </div>
@@ -115,12 +115,12 @@ function EventOverview({ event, participants }) {
                     <Link href={edit(event.id)} className={organizerAction}>
                         Edit event
                     </Link>
-                    {event.status !== "draft" && (
+                    {event.status !== 'draft' && (
                         <Link href={show(event.id)} className={organizerAction}>
                             Lihat halaman publik
                         </Link>
                     )}
-                    {event.status !== "draft" && (
+                    {event.status !== 'draft' && (
                         <Link
                             href={checkIn({ query: { event: event.id } })}
                             className={organizerPrimary}
@@ -133,18 +133,18 @@ function EventOverview({ event, participants }) {
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {[
                     [
-                        "Tiket terjual",
-                        event.tiket_terjual + " / " + event.quota_tiket,
+                        'Tiket terjual',
+                        event.tiket_terjual + ' / ' + event.quota_tiket,
                     ],
                     [
-                        "Pendapatan",
+                        'Pendapatan',
                         formatPrice(event.tiket_terjual * event.harga_tiket),
                     ],
-                    ["Check-in", checked.length + " / " + event.tiket_terjual],
+                    ['Check-in', checked.length + ' / ' + event.tiket_terjual],
                     [
-                        "Registrasi ditutup",
+                        'Registrasi ditutup',
                         event.registration_close_at?.slice(0, 10) ||
-                            "Belum ditentukan",
+                            'Belum ditentukan',
                     ],
                 ].map(([label, value]) => (
                     <div key={label} className={organizerPanel}>
@@ -179,12 +179,12 @@ function EventOverview({ event, participants }) {
                         <thead className="bg-slate-50">
                             <tr>
                                 {[
-                                    "Peserta",
-                                    "No. pesanan",
-                                    "Kode tiket",
-                                    "E-tiket",
-                                    "Check-in",
-                                    "Aksi",
+                                    'Peserta',
+                                    'No. pesanan',
+                                    'Kode tiket',
+                                    'E-tiket',
+                                    'Check-in',
+                                    'Aksi',
                                 ].map((label) => (
                                     <th key={label} scope="col" className="p-3">
                                         {label}
@@ -206,17 +206,15 @@ function EventOverview({ event, participants }) {
                                             {ticket.email_peserta}
                                         </p>
                                     </td>
+                                    <td className="p-3">{ticket.no_pesanan}</td>
                                     <td className="p-3">
-                                        {ticket.no_pesanan}
-                                    </td>
-                                    <td className="p-3">
-                                        {ticket.kode_tiket ?? "—"}
+                                        {ticket.kode_tiket ?? '—'}
                                     </td>
                                     <td className="p-3 capitalize">
                                         {ticket.status_etiket}
                                     </td>
                                     <td className="p-3">
-                                        {ticket.check_in ? "Hadir" : "Belum"}
+                                        {ticket.check_in ? 'Hadir' : 'Belum'}
                                     </td>
                                     <td className="p-3">
                                         <ResendTicketButton
@@ -244,7 +242,7 @@ function ResendTicketButton({ eventId, ticket }) {
         cooldownSeconds: RESEND_COOLDOWN_SECONDS,
     });
 
-    if (ticket.status_pesanan !== "sukses") {
+    if (ticket.status_pesanan !== 'sukses') {
         // A disabled button gets no hover events, so the tooltip sits on
         // the wrapper.
         return (
@@ -270,7 +268,7 @@ function ResendTicketButton({ eventId, ticket }) {
                 type="button"
                 className={
                     organizerAction +
-                    " whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
+                    ' whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60'
                 }
                 onClick={() =>
                     resend(
@@ -284,16 +282,16 @@ function ResendTicketButton({ eventId, ticket }) {
                 aria-busy={isResending}
             >
                 {isResending
-                    ? "Mengirim..."
+                    ? 'Mengirim...'
                     : cooldown > 0
                       ? `Kirim lagi dalam ${cooldown} dtk`
-                      : "Kirim ulang e-tiket"}
+                      : 'Kirim ulang e-tiket'}
             </button>
             {status && (
                 <p
                     role="status"
                     className={`max-w-56 text-xs font-medium ${
-                        status.ok ? "text-green-700" : "text-red-600"
+                        status.ok ? 'text-green-700' : 'text-red-600'
                     }`}
                 >
                     {status.message}
