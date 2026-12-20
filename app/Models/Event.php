@@ -109,6 +109,18 @@ class Event extends Model
     }
 
     /**
+     * Events in the public lists (homepage, Jelajahi Event, "Event lainnya"):
+     * not a draft, and not "Selesai". A direct event link is not limited by
+     * this. `closed` with end_at still ahead stays listed, matching isFinished().
+     *
+     * @param  Builder<Event>  $query
+     */
+    public function scopePubliclyListed(Builder $query, ?CarbonInterface $now = null): void
+    {
+        $query->where('status', '!=', 'draft')->notFinished($now);
+    }
+
+    /**
      * The one status shown everywhere (dashboard, Event Saya, event detail,
      * Jelajahi Event). Derived from the dates, so it is right even when the
      * scheduler has not run. Mirrored by `display_status` in toFrontend().

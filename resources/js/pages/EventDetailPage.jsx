@@ -10,7 +10,6 @@ import {
     formatRegistrationClose,
     formatTimeRange,
     getRemaining,
-    getPublicEvents,
     isEventFinished,
     isOrderingClosed,
 } from '@/lib/event';
@@ -20,7 +19,7 @@ import {
     index as eventsIndex,
 } from '@/routes/events';
 
-export default function EventDetailPage({ event: eventId }) {
+export default function EventDetailPage({ event: eventId, publicEvents }) {
     const event = getEvents().find(
         (item) => item.id === eventId && item.status !== 'draft',
     );
@@ -63,19 +62,20 @@ export default function EventDetailPage({ event: eventId }) {
 
     const isSoldOut = remaining <= 0;
     const isClosed = isOrderingClosed(event);
-    const closedReason = isEventFinished(event)
+    const isFinished = isEventFinished(event);
+    const closedReason = isFinished
         ? 'Event sudah selesai'
         : 'Registrasi sudah ditutup';
     const subtotal = event.harga_tiket * quantity;
-    const currentEventIndex = getPublicEvents().findIndex(
+    const currentEventIndex = publicEvents.findIndex(
         (item) => item.id === event.id,
     );
     const otherEvents = (
         currentEventIndex === -1
-            ? getPublicEvents()
+            ? publicEvents
             : [
-                  ...getPublicEvents().slice(currentEventIndex + 1),
-                  ...getPublicEvents().slice(0, currentEventIndex),
+                  ...publicEvents.slice(currentEventIndex + 1),
+                  ...publicEvents.slice(0, currentEventIndex),
               ]
     ).slice(0, 3);
 
@@ -176,6 +176,11 @@ export default function EventDetailPage({ event: eventId }) {
                             <span className="inline-flex rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-600">
                                 {event.kategori_event}
                             </span>
+                            {isFinished && (
+                                <span className="ml-2 inline-flex rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                                    Event sudah selesai
+                                </span>
+                            )}
 
                             <h2 className="mt-3 text-2xl leading-tight font-bold text-slate-900">
                                 {event.nama_event}

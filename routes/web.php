@@ -11,18 +11,23 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TicketController;
 use App\Models\Profile;
 use App\Services\Dashboard\UserTicketData;
+use App\Services\Events\PublicEventList;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::inertia('/', 'HomePage')->name('home');
+Route::get('/', fn (PublicEventList $list) => Inertia::render('HomePage', [
+    'publicEvents' => $list->all(),
+]))->name('home');
 
 Route::get('/dashboard', fn (Request $request, UserTicketData $data) => Inertia::render('DashboardPage', [
     'activities' => $request->user() instanceof Profile ? $data->activities($request->user()) : [],
     'ongoingEvents' => $request->user() instanceof Profile ? $data->ongoingEvents($request->user()) : [],
 ]))->name('dashboard');
 
-Route::inertia('/events', 'ExploreEventPage')->name('events.index');
+Route::get('/events', fn (PublicEventList $list) => Inertia::render('ExploreEventPage', [
+    'publicEvents' => $list->all(),
+]))->name('events.index');
 
 Route::inertia('/tiket-saya', 'TiketSayaPage')->name('tickets.index');
 
@@ -131,6 +136,7 @@ Route::get('/check-in', fn (Request $request) => Inertia::render('CheckInPage', 
     'eventId' => $request->query('event'),
 ]))->name('events.check-in');
 
-Route::get('/events/{event}', fn (string $event) => Inertia::render('EventDetailPage', [
+Route::get('/events/{event}', fn (string $event, PublicEventList $list) => Inertia::render('EventDetailPage', [
     'event' => $event,
+    'publicEvents' => $list->all(),
 ]))->name('events.show');

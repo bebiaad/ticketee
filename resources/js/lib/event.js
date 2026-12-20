@@ -1,5 +1,4 @@
 import { remainingOrderQuota } from '@/lib/order';
-import { getEvents } from '@/lib/organizer-events';
 import homeData from '@/data/home.json';
 
 const accentByCategory = Object.fromEntries(
@@ -18,11 +17,6 @@ export const EVENT_STATUS = {
     PUBLISHED: 'Published',
 };
 
-/** Events anyone may see: published and closed (finished), not drafts. */
-export function getPublicEvents() {
-    return getEvents().filter((event) => event.status !== 'draft');
-}
-
 export function getCategoryAccent(kategoriEvent) {
     return accentByCategory[kategoriEvent] ?? '#2F8BF5';
 }
@@ -31,7 +25,7 @@ export function getRemaining(event) {
     return remainingOrderQuota(event);
 }
 
-/** Mirrors Event::isFinished(): closed, or past end_at. */
+/** Mirrors Event::displayStatus() === Selesai, which is end_at in the past. */
 export function isEventFinished(event) {
     return event.display_status === EVENT_STATUS.FINISHED;
 }
