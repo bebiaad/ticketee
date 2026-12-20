@@ -10,7 +10,8 @@ import {
     formatRegistrationClose,
     formatTimeRange,
     getRemaining,
-    getPublishedEvents,
+    isEventFinished,
+    isOrderingClosed,
 } from '@/lib/event';
 import { home } from '@/routes';
 import {
@@ -18,7 +19,7 @@ import {
     index as eventsIndex,
 } from '@/routes/events';
 
-export default function EventDetailPage({ event: eventId }) {
+export default function EventDetailPage({ event: eventId, publicEvents }) {
     const event = getEvents().find(
         (item) => item.id === eventId && item.status !== 'draft',
     );
@@ -60,16 +61,21 @@ export default function EventDetailPage({ event: eventId }) {
     }
 
     const isSoldOut = remaining <= 0;
+    const isClosed = isOrderingClosed(event);
+    const isFinished = isEventFinished(event);
+    const closedReason = isFinished
+        ? 'Event sudah selesai'
+        : 'Registrasi sudah ditutup';
     const subtotal = event.harga_tiket * quantity;
-    const currentEventIndex = getPublishedEvents().findIndex(
+    const currentEventIndex = publicEvents.findIndex(
         (item) => item.id === event.id,
     );
     const otherEvents = (
         currentEventIndex === -1
-            ? getPublishedEvents()
+            ? publicEvents
             : [
-                  ...getPublishedEvents().slice(currentEventIndex + 1),
-                  ...getPublishedEvents().slice(0, currentEventIndex),
+                  ...publicEvents.slice(currentEventIndex + 1),
+                  ...publicEvents.slice(0, currentEventIndex),
               ]
     ).slice(0, 3);
 
@@ -170,6 +176,11 @@ export default function EventDetailPage({ event: eventId }) {
                             <span className="inline-flex rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-600">
                                 {event.kategori_event}
                             </span>
+                            {isFinished && (
+                                <span className="ml-2 inline-flex rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                                    Event sudah selesai
+                                </span>
+                            )}
 
                             <h2 className="mt-3 text-2xl leading-tight font-bold text-slate-900">
                                 {event.nama_event}
@@ -229,7 +240,7 @@ export default function EventDetailPage({ event: eventId }) {
                                                     Math.max(1, current - 1),
                                                 )
                                             }
-                                            disabled={quantity <= 1}
+                                            disabled={isClosed || quantity <= 1}
                                             className="text-lg leading-none text-slate-600 transition hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
                                             aria-label="Kurangi jumlah tiket"
                                         >
@@ -248,7 +259,10 @@ export default function EventDetailPage({ event: eventId }) {
                                                     ),
                                                 )
                                             }
-                                            disabled={quantity >= maxQuantity}
+                                            disabled={
+                                                isClosed ||
+                                                quantity >= maxQuantity
+                                            }
                                             className="text-lg leading-none text-slate-600 transition hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
                                             aria-label="Tambah jumlah tiket"
                                         >
@@ -266,7 +280,28 @@ export default function EventDetailPage({ event: eventId }) {
                                     </span>
                                 </div>
 
-                                {isSoldOut ? (
+                                {isClosed ? (
+                                    <div
+                                        className="group relative mt-5"
+                                        title={closedReason}
+                                    >
+                                        <button
+                                            type="button"
+                                            disabled
+                                            aria-describedby="order-closed-tooltip"
+                                            className="block w-full cursor-not-allowed rounded-lg bg-slate-300 px-6 py-3 text-center text-sm font-semibold text-white"
+                                        >
+                                            Pesan tiket
+                                        </button>
+                                        <span
+                                            id="order-closed-tooltip"
+                                            role="tooltip"
+                                            className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-white opacity-0 shadow transition-opacity group-hover:opacity-100"
+                                        >
+                                            {closedReason}
+                                        </span>
+                                    </div>
+                                ) : isSoldOut ? (
                                     <span className="mt-5 block w-full cursor-not-allowed rounded-lg bg-slate-300 px-6 py-3 text-center text-sm font-semibold text-white">
                                         Tiket habis
                                     </span>

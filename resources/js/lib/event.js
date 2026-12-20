@@ -1,14 +1,21 @@
 import { remainingOrderQuota } from '@/lib/order';
-import { getEvents } from '@/lib/organizer-events';
 import homeData from '@/data/home.json';
 
 const accentByCategory = Object.fromEntries(
     homeData.categories.map((category) => [category.name, category.accent]),
 );
 
-export function getPublishedEvents() {
-    return getEvents().filter((event) => event.status === 'published');
-}
+/**
+ * Labels of Event::displayStatus() on the server: the one status source
+ * for every page. Read it from `event.display_status`, never from dates.
+ */
+export const EVENT_STATUS = {
+    DRAFT: 'Draft',
+    FINISHED: 'Selesai',
+    ONGOING: 'Berlangsung',
+    REGISTRATION_CLOSED: 'Registrasi ditutup',
+    PUBLISHED: 'Published',
+};
 
 export function getCategoryAccent(kategoriEvent) {
     return accentByCategory[kategoriEvent] ?? '#2F8BF5';
@@ -16,6 +23,21 @@ export function getCategoryAccent(kategoriEvent) {
 
 export function getRemaining(event) {
     return remainingOrderQuota(event);
+}
+
+/** Mirrors Event::displayStatus() === Selesai, which is end_at in the past. */
+export function isEventFinished(event) {
+    return event.display_status === EVENT_STATUS.FINISHED;
+}
+
+/** Mirrors Event::isOpenForOrders() on the server. */
+export function isOrderingClosed(event) {
+    return event.display_status !== EVENT_STATUS.PUBLISHED;
+}
+
+/** Mirrors Event::isDeletable() on the server. */
+export function canDeleteEvent(event) {
+    return event.status === 'draft' || isEventFinished(event);
 }
 
 export function getRemainingTone(remaining) {

@@ -5,16 +5,20 @@ import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/components/AuthProvider';
 import { getEvents } from '@/lib/organizer-events';
-import { formatPrice, formatShortSchedule, getRemaining } from '@/lib/event';
-import { createOrder } from '@/lib/order';
+import {
+    formatPrice,
+    formatShortSchedule,
+    getRemaining,
+    isEventFinished,
+    isOrderingClosed,
+} from '@/lib/event';
 import { getInitials } from '@/lib/user';
 import { login as loginPage } from '@/routes';
+import { store as storeCheckout } from '@/actions/App/Http/Controllers/CheckoutController';
 import {
     checkout as eventCheckout,
     index as eventsIndex,
     show as eventShow,
-    success as eventSuccess,
-    payment as eventPayment,
 } from '@/routes/events';
 
 const MAX_TICKETS = 5;
@@ -46,7 +50,7 @@ export default function EventCheckoutPage({
 }) {
     const { user } = useAuth();
     const event = getEvents().find(
-        (item) => item.id === eventId && item.status === 'published',
+        (item) => item.id === eventId && item.status !== 'draft',
     );
     const remaining = event ? getRemaining(event) : 0;
     const maxQuantity = Math.max(1, Math.min(MAX_TICKETS, remaining));
@@ -104,6 +108,37 @@ export default function EventCheckoutPage({
                                 className="mt-6 inline-flex rounded-lg bg-[#0070D6] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0063BE]"
                             >
                                 Kembali ke daftar event
+                            </Link>
+                        </div>
+                    </main>
+                    <Footer />
+                </div>
+            </>
+        );
+    }
+
+    if (isOrderingClosed(event)) {
+        return (
+            <>
+                <Head title="Pemesanan" />
+                <div className="flex min-h-screen flex-col bg-[#F5F7FA]">
+                    <Navbar />
+                    <main className="flex flex-1 items-center justify-center px-4 py-24 text-center">
+                        <div>
+                            <h1 className="text-2xl font-bold text-slate-900">
+                                {isEventFinished(event)
+                                    ? 'Event sudah selesai'
+                                    : 'Registrasi sudah ditutup'}
+                            </h1>
+                            <p className="mt-2 text-sm text-slate-500">
+                                Pendaftaran untuk {event.nama_event} sudah
+                                ditutup, jadi tiketnya tidak bisa dipesan lagi.
+                            </p>
+                            <Link
+                                href={eventsIndex()}
+                                className="mt-6 inline-flex rounded-lg bg-[#0070D6] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0063BE]"
+                            >
+                                Cari event lain
                             </Link>
                         </div>
                     </main>
@@ -250,21 +285,25 @@ export default function EventCheckoutPage({
             return;
         }
 
-        try {
-            const order = createOrder({
-                event,
-                tickets,
-                total: totalPrice,
-                method: isFree ? 'Gratis' : 'QRIS',
-                user,
-            });
-            const next = isFree ? eventSuccess : eventPayment;
-            router.visit(
-                next({ event: event.id }, { query: { order: order.id } }),
-            );
-        } catch (error) {
-            setFormMessage(error.message);
-        }
+        setFormMessage(null);
+
+        router.post(
+            storeCheckout.url(event.id),
+            { tickets },
+            {
+                onError: (errors) => {
+                    const message =
+                        errors.payment ||
+                        errors.tickets ||
+                        errors.event ||
+                        Object.values(errors)[0] ||
+                        'Gagal membuat pesanan.';
+                    setFormMessage(
+                        Array.isArray(message) ? message[0] : message,
+                    );
+                },
+            },
+        );
     }
 
     return (
@@ -598,7 +637,7 @@ export default function EventCheckoutPage({
                                     <p className="mt-3 text-center text-xs leading-relaxed text-slate-500">
                                         {isFree
                                             ? 'Tiket gratis. Pastikan data peserta sudah benar sebelum melanjutkan.'
-                                            : 'Pembayaran memakai QRIS. Kamu punya waktu 12 jam untuk membayar.'}
+                                            : 'Pembayaran melalui DOKU Checkout (Virtual Account, e-Wallet, dan lainnya). Kamu punya waktu 12 jam untuk membayar.'}
                                     </p>
                                 </section>
                             </div>

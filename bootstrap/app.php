@@ -14,9 +14,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Behind ngrok / Cloudflare Tunnel: honor X-Forwarded-Proto/Host so URLs are https.
+        $middleware->trustProxies(at: '*');
+
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+        ]);
+
+        $middleware->validateCsrfTokens(except: [
+            'webhooks/doku',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

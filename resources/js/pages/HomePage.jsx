@@ -5,7 +5,6 @@ import EventCard from '@/components/EventCard';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
 import homeData from '@/data/home.json';
-import { getPublishedEvents } from '@/lib/event';
 import { exploreUrl } from '@/lib/explore-query';
 import { index as eventsIndex } from '@/routes/events';
 
@@ -38,7 +37,7 @@ const steps = [
 
 const categoryNames = homeData.categories.map((category) => category.name);
 
-export default function Home() {
+export default function Home({ publicEvents }) {
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState('');
 
@@ -182,11 +181,11 @@ export default function Home() {
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <h2 className="text-3xl font-bold tracking-tight text-slate-900">
-                                Event yang sedang dibuka
+                                Jelajahi event kampus
                             </h2>
                             <p className="mt-2 text-sm text-slate-500 sm:text-base">
-                                Registrasi masih dibuka. Pesan tiket sebelum
-                                kuotanya habis.
+                                Lihat berbagai event seru dan temukan yang cocok
+                                untukmu.
                             </p>
                         </div>
 
@@ -213,11 +212,9 @@ export default function Home() {
                     </div>
 
                     <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {getPublishedEvents()
-                            .slice(0, 6)
-                            .map((event) => (
-                                <EventCard key={event.id} event={event} />
-                            ))}
+                        {publicEvents.slice(0, 6).map((event) => (
+                            <EventCard key={event.id} event={event} />
+                        ))}
                     </div>
                 </section>
 

@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import EventCard from '@/components/EventCard';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
-import { getPublishedEvents } from '@/lib/event';
 import {
     EXPLORE_CATEGORIES,
     EXPLORE_DEFAULTS,
@@ -17,7 +16,7 @@ import {
     syncExploreUrl,
 } from '@/lib/explore-query';
 
-export default function ExploreEventPage() {
+export default function ExploreEventPage({ publicEvents }) {
     const { url } = usePage();
     // Prefer the live browser location so a stale Inertia page.url cannot
     // wipe filters after back/restore.
@@ -96,17 +95,30 @@ export default function ExploreEventPage() {
         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
         const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
-        return getPublishedEvents()
+        return publicEvents
             .filter((event) => {
                 if (category !== 'Semua' && event.kategori_event !== category) {
                     return false;
                 }
 
                 if (query) {
-                    const haystack =
-                        `${event.nama_event} ${event.organisasi} ${event.lokasi}`.toLowerCase();
+                    const haystack = [
+                        event.nama_event,
+                        event.organisasi,
+                        event.lokasi,
+                        event.kategori_event,
+                        event.deskripsi_event,
+                    ]
+                        .filter(Boolean)
+                        .join(' ')
+                        .toLowerCase();
 
-                    if (!haystack.includes(query)) {
+                    // Every word must appear somewhere, in any order.
+                    if (
+                        !query
+                            .split(/\s+/)
+                            .every((word) => haystack.includes(word))
+                    ) {
                         return false;
                     }
                 }
@@ -150,7 +162,7 @@ export default function ExploreEventPage() {
 
                 return new Date(first.start_at) - new Date(second.start_at);
             });
-    }, [search, category, period, price, sort]);
+    }, [publicEvents, search, category, period, price, sort]);
 
     function resetFilters() {
         setSearch(EXPLORE_DEFAULTS.search);
@@ -171,7 +183,7 @@ export default function ExploreEventPage() {
                         Jelajahi Event
                     </h1>
                     <p className="mt-2 text-sm text-slate-500 sm:text-base">
-                        Semua event yang registrasinya masih dibuka.
+                        Temukan beragam event kampus yang menarik untukmu.
                     </p>
                 </div>
 

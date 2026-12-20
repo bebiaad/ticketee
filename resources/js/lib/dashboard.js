@@ -1,6 +1,6 @@
-import { getIssuedTickets } from '@/lib/order';
 import { getCheckIns } from '@/lib/check-in';
-import dashboardData from '@/data/dashboard.json';
+import { EVENT_STATUS } from '@/lib/event';
+import { getMyTickets } from '@/lib/order';
 import { getEvents } from '@/lib/organizer-events';
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
@@ -28,38 +28,31 @@ export function getOwnedEvents(userId) {
         );
 }
 
+/** The user's valid tickets for events that have not ended, grouped per event. */
 export function getTicketHoldings(userId, now = new Date()) {
-    return dashboardData.ticketHoldings
-        .filter((holding) => holding.id_user === userId)
-        .map((holding) => ({
-            ...holding,
-            event: getEvents().find((event) => event.id === holding.id_event),
-        }))
-        .filter(
-            (holding) => holding.event && new Date(holding.event.end_at) >= now,
-        )
-        .sort(
-            (first, second) =>
-                new Date(first.event.start_at) -
-                new Date(second.event.start_at),
-        );
-}
+    const holdings = new Map();
 
-export function getActivities(userId) {
-    return dashboardData.activities
-        .filter((activity) => activity.id_user === userId)
-        .map((activity) => ({
-            ...activity,
-            event: getEvents().find((event) => event.id === activity.id_event),
-        }))
-        .filter((activity) => activity.event);
+    getMyTickets(userId)
+        .filter((ticket) => new Date(ticket.event.end_at) >= now)
+        .forEach((ticket) => {
+            const holding = holdings.get(ticket.id_event) ?? {
+                id_user: ticket.id_user,
+                id_event: ticket.id_event,
+                event: ticket.event,
+                quantity: 0,
+            };
+            holding.quantity += 1;
+            holdings.set(ticket.id_event, holding);
+        });
+
+    return [...holdings.values()].sort(
+        (first, second) =>
+            new Date(first.event.start_at) - new Date(second.event.start_at),
+    );
 }
 
 export function getCheckInCount(eventId) {
-    return (
-        (dashboardData.checkIns[eventId] ?? 0) +
-        getCheckIns().filter((entry) => entry.eventId === eventId).length
-    );
+    return getCheckIns(eventId).length;
 }
 
 export function getActiveTicketCount(userId, now = new Date()) {
@@ -85,32 +78,31 @@ export function getCountdownLabel(startAt, endAt, now = new Date()) {
     return 'Selesai';
 }
 
-export function getEventStatus(event, now = new Date()) {
-    const start = new Date(event.start_at);
-    const end = new Date(event.end_at);
-    const registrationClose = new Date(event.registration_close_at);
+const eventStatusTones = {
+    [EVENT_STATUS.ONGOING]: 'green',
+    [EVENT_STATUS.PUBLISHED]: 'blue',
+    [EVENT_STATUS.REGISTRATION_CLOSED]: 'slate',
+    [EVENT_STATUS.FINISHED]: 'slate',
+    [EVENT_STATUS.DRAFT]: 'slate',
+};
 
-    if (now >= start && now <= end) {
-        return { label: 'Berlangsung', tone: 'green' };
-    }
-
-    if (now > end) {
-        return { label: 'Selesai', tone: 'slate' };
-    }
-
-    if (now <= registrationClose) {
-        return { label: 'Registrasi dibuka', tone: 'blue' };
-    }
-
-    return { label: 'Registrasi ditutup', tone: 'slate' };
+/** Event::displayStatus() from the server, with its badge tone. */
+export function getEventStatus(event) {
+    return {
+        label: event.display_status,
+        tone: eventStatusTones[event.display_status] ?? 'slate',
+    };
 }
 
 export function getCheckInLabel(event, now = new Date()) {
-    if (now < new Date(event.start_at)) {
+    const checkedIn = getCheckInCount(event.id);
+
+    // Participants may check in before the official start time.
+    if (checkedIn === 0 && now < new Date(event.start_at)) {
         return 'Belum dimulai';
     }
 
-    return `${getCheckInCount(event.id)} / ${event.tiket_terjual} hadir`;
+    return `${checkedIn} / ${event.tiket_terjual} hadir`;
 }
 
 export function formatDashboardSchedule(startAt) {
@@ -124,27 +116,19 @@ export function formatDashboardSchedule(startAt) {
 }
 
 export function getTickets(userId, now = new Date()) {
-    return [...dashboardData.tickets, ...getIssuedTickets()]
-        .filter((ticket) => ticket.id_user === userId)
-        .map((ticket) => ({
-            ...ticket,
-            event: getEvents().find((event) => event.id === ticket.id_event),
-        }))
-        .filter((ticket) => ticket.event)
-        .sort((first, second) => {
-            const firstIsUpcoming = getTicketTab(first, now) === 'upcoming';
-            const secondIsUpcoming = getTicketTab(second, now) === 'upcoming';
+    return getMyTickets(userId).sort((first, second) => {
+        const firstIsUpcoming = getTicketTab(first, now) === 'upcoming';
+        const secondIsUpcoming = getTicketTab(second, now) === 'upcoming';
 
-            if (firstIsUpcoming !== secondIsUpcoming) {
-                return firstIsUpcoming ? -1 : 1;
-            }
+        if (firstIsUpcoming !== secondIsUpcoming) {
+            return firstIsUpcoming ? -1 : 1;
+        }
 
-            const difference =
-                new Date(first.event.start_at) -
-                new Date(second.event.start_at);
+        const difference =
+            new Date(first.event.start_at) - new Date(second.event.start_at);
 
-            return firstIsUpcoming ? difference : -difference;
-        });
+        return firstIsUpcoming ? difference : -difference;
+    });
 }
 
 export function getTicketTab(ticket, now = new Date()) {

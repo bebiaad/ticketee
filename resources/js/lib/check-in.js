@@ -1,60 +1,26 @@
-import { getIssuedTickets } from '@/lib/order';
-import dashboard from '@/data/dashboard.json';
-import { getEvents } from '@/lib/organizer-events';
+// Participants of the events the signed-in user organizes come from Supabase
+// via the shared Inertia prop `organizerTickets` (tickets of paid orders,
+// with their `check_in` state). Check-ins are saved by POST /check-in.
+let organizerTickets = [];
 
-const storageKey = 'ticketee.check-ins';
+export function setOrganizerTickets(tickets) {
+    organizerTickets = Array.isArray(tickets) ? tickets : [];
+}
 
 export function getParticipants(eventId) {
-    return [
-        ...dashboard.tickets.filter((ticket) => ticket.id_event === eventId),
-        ...getIssuedTickets(eventId),
-    ];
+    return organizerTickets.filter((ticket) => ticket.id_event === eventId);
 }
 
-export function getCheckIns() {
-    try {
-        const entries = JSON.parse(
-            window.localStorage.getItem(storageKey) ?? '[]',
-        );
-        return Array.isArray(entries) ? entries : [];
-    } catch {
-        return [];
-    }
-}
-
-export function checkInParticipant(user, eventId, code) {
-    const event = getEvents().find((item) => item.id === eventId);
-    if (!user || event?.id_user !== user.id || event.status !== 'published') {
-        throw new Error('Check-in tidak tersedia untuk event ini.');
-    }
-
-    const ticket = getParticipants(eventId).find(
-        (item) => item.kode_tiket === code.trim().toUpperCase(),
-    );
-    if (!ticket) {
-        throw new Error('Kode tiket tidak ditemukan untuk event ini.');
-    }
-
-    const entries = getCheckIns();
-    if (
-        entries.some(
-            (entry) =>
-                entry.eventId === eventId && entry.code === ticket.kode_tiket,
-        )
-    ) {
-        throw new Error('Tiket ini sudah digunakan untuk check-in.');
-    }
-
-    const entry = {
-        eventId,
-        code: ticket.kode_tiket,
-        name: ticket.nama_peserta,
-        organizer: user.nama,
-        time: new Date().toISOString(),
-    };
-    window.localStorage.setItem(
-        storageKey,
-        JSON.stringify([entry, ...entries]),
-    );
-    return entry;
+/** Check-ins for one event, newest first. */
+export function getCheckIns(eventId) {
+    return getParticipants(eventId)
+        .filter((ticket) => ticket.check_in)
+        .map((ticket) => ({
+            eventId: ticket.id_event,
+            code: ticket.kode_tiket,
+            name: ticket.nama_peserta,
+            organizer: ticket.check_in.by_name,
+            time: ticket.check_in.at,
+        }))
+        .sort((first, second) => new Date(second.time) - new Date(first.time));
 }

@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useAuth } from '@/components/AuthProvider';
@@ -7,7 +7,6 @@ import {
     formatDashboardSchedule,
     formatEventDateRange,
     getActiveTicketCount,
-    getActivities,
     getCheckInLabel,
     getCountdownLabel,
     getEventStatus,
@@ -20,7 +19,6 @@ import {
     index as eventsIndex,
     mine as eventsMine,
     manage as manageEvent,
-    show as eventShow,
 } from '@/routes/events';
 import { index as ticketsIndex } from '@/routes/tickets';
 
@@ -62,9 +60,26 @@ function DashboardSectionHeader({ title, description, linkHref, linkLabel }) {
     );
 }
 
+function formatActivityTime(value) {
+    const date = new Date(value);
+    const time = date
+        .toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+        })
+        .replaceAll('.', ':');
+
+    if (date.toDateString() === new Date().toDateString()) {
+        return `Hari ini, ${time}`;
+    }
+
+    return `${date.getDate()} ${date.toLocaleDateString('id-ID', { month: 'short' })}, ${time}`;
+}
+
 function TicketCard({ holding }) {
-    const { event, quantity, accent } = holding;
-    const backgroundColor = accent ?? getCategoryAccent(event.kategori_event);
+    const { event, quantity } = holding;
+    const backgroundColor = getCategoryAccent(event.kategori_event);
 
     return (
         <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
@@ -110,7 +125,7 @@ function TicketCard({ holding }) {
                         {quantity} tiket
                     </span>
                     <Link
-                        href={eventShow(event.id)}
+                        href={ticketsIndex()}
                         className="text-sm font-semibold text-[#0070D6] transition hover:text-[#0063BE]"
                     >
                         Lihat tiket
@@ -123,6 +138,9 @@ function TicketCard({ holding }) {
 
 export default function DashboardPage() {
     const { user } = useAuth();
+    // ongoingEvents: the user's events that are not "Selesai", already
+    // filtered and ordered by the server (UserTicketData::ongoingEvents()).
+    const { activities = [], ongoingEvents = [] } = usePage().props;
     const [search, setSearch] = useState('');
     const dashboardPath = dashboardPage().url;
     const loginPath = loginPage({
@@ -152,7 +170,6 @@ export default function DashboardPage() {
     const firstName = user.nama.trim().split(/\s+/)[0];
     const ownedEvents = getOwnedEvents(user.id);
     const ticketHoldings = getTicketHoldings(user.id);
-    const activities = getActivities(user.id);
     const activeTicketCount = getActiveTicketCount(user.id);
     const runningEventCount = ownedEvents.filter(
         (event) => getEventStatus(event).label === 'Berlangsung',
@@ -170,7 +187,7 @@ export default function DashboardPage() {
     const visibleTicketHoldings = query
         ? filteredTicketHoldings
         : filteredTicketHoldings.slice(0, 3);
-    const filteredOwnedEvents = ownedEvents.filter((event) =>
+    const filteredOngoingEvents = ongoingEvents.filter((event) =>
         matchesSearch(
             query,
             event.nama_event,
@@ -186,7 +203,7 @@ export default function DashboardPage() {
             activity.detail,
             activity.sebagai,
             activity.keterangan,
-            activity.event.nama_event,
+            activity.nama_event,
         ),
     );
 
@@ -312,8 +329,8 @@ export default function DashboardPage() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
-                                    {filteredOwnedEvents.length > 0 ? (
-                                        filteredOwnedEvents.map((event) => {
+                                    {filteredOngoingEvents.length > 0 ? (
+                                        filteredOngoingEvents.map((event) => {
                                             const status =
                                                 getEventStatus(event);
                                             const soldPercentage = Math.min(
@@ -390,7 +407,7 @@ export default function DashboardPage() {
                                             >
                                                 {query
                                                     ? 'Tidak ada event yang cocok dengan pencarian.'
-                                                    : 'Belum ada event yang kamu kelola.'}
+                                                    : 'Tidak ada event yang sedang membuka registrasi atau berjalan.'}
                                             </td>
                                         </tr>
                                     )}
@@ -430,10 +447,12 @@ export default function DashboardPage() {
                                         filteredActivities.map(
                                             (activity, index) => (
                                                 <tr
-                                                    key={`${activity.id_event}-${index}`}
+                                                    key={`${activity.time}-${activity.aktivitas}-${index}`}
                                                 >
                                                     <td className="px-5 py-3 text-sm whitespace-nowrap text-slate-500">
-                                                        {activity.waktu}
+                                                        {formatActivityTime(
+                                                            activity.time,
+                                                        )}
                                                     </td>
                                                     <td className="px-5 py-3 text-sm font-semibold text-slate-900">
                                                         {activity.aktivitas}
@@ -442,10 +461,7 @@ export default function DashboardPage() {
                                                             : ''}
                                                     </td>
                                                     <td className="px-5 py-3 text-sm text-slate-600">
-                                                        {
-                                                            activity.event
-                                                                .nama_event
-                                                        }
+                                                        {activity.nama_event}
                                                     </td>
                                                     <td className="px-5 py-3">
                                                         <span
