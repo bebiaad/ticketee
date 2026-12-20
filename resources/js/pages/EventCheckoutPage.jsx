@@ -1,32 +1,32 @@
-import { Head, Link, router } from "@inertiajs/react";
-import { useEffect, useState } from "react";
-import CheckoutStepper from "@/components/CheckoutStepper";
-import Footer from "@/components/Footer";
-import Navbar from "@/components/Navbar";
-import { useAuth } from "@/components/AuthProvider";
-import { getEvents } from "@/lib/organizer-events";
+import { Head, Link, router } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import CheckoutStepper from '@/components/CheckoutStepper';
+import Footer from '@/components/Footer';
+import Navbar from '@/components/Navbar';
+import { useAuth } from '@/components/AuthProvider';
+import { getEvents } from '@/lib/organizer-events';
 import {
     formatPrice,
     formatShortSchedule,
     getRemaining,
     isEventFinished,
     isOrderingClosed,
-} from "@/lib/event";
-import { getInitials } from "@/lib/user";
-import { login as loginPage } from "@/routes";
-import { store as storeCheckout } from "@/actions/App/Http/Controllers/CheckoutController";
+} from '@/lib/event';
+import { getInitials } from '@/lib/user';
+import { login as loginPage } from '@/routes';
+import { store as storeCheckout } from '@/actions/App/Http/Controllers/CheckoutController';
 import {
     checkout as eventCheckout,
     index as eventsIndex,
     show as eventShow,
-} from "@/routes/events";
+} from '@/routes/events';
 
 const MAX_TICKETS = 5;
 
 function buildTickets(count, user) {
     return Array.from({ length: count }, (_, index) => ({
-        name: index === 0 && user ? user.nama : "",
-        email: index === 0 && user ? user.email : "",
+        name: index === 0 && user ? user.nama : '',
+        email: index === 0 && user ? user.email : '',
     }));
 }
 
@@ -36,11 +36,11 @@ function isValidEmail(email) {
 
 function inputClass(isFilledOwner, hasError) {
     if (hasError) {
-        return "w-full rounded-lg border border-red-400 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:border-red-500 focus:ring-2 focus:ring-red-100 focus:outline-none";
+        return 'w-full rounded-lg border border-red-400 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:border-red-500 focus:ring-2 focus:ring-red-100 focus:outline-none';
     }
 
     return `w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:border-[#0070D6] focus:ring-2 focus:ring-[#0070D6]/15 focus:outline-none ${
-        isFilledOwner ? "bg-slate-50" : "bg-white"
+        isFilledOwner ? 'bg-slate-50' : 'bg-white'
     }`;
 }
 
@@ -50,7 +50,7 @@ export default function EventCheckoutPage({
 }) {
     const { user } = useAuth();
     const event = getEvents().find(
-        (item) => item.id === eventId && item.status !== "draft",
+        (item) => item.id === eventId && item.status !== 'draft',
     );
     const remaining = event ? getRemaining(event) : 0;
     const maxQuantity = Math.max(1, Math.min(MAX_TICKETS, remaining));
@@ -127,8 +127,8 @@ export default function EventCheckoutPage({
                         <div>
                             <h1 className="text-2xl font-bold text-slate-900">
                                 {isEventFinished(event)
-                                    ? "Event sudah selesai"
-                                    : "Registrasi sudah ditutup"}
+                                    ? 'Event sudah selesai'
+                                    : 'Registrasi sudah ditutup'}
                             </h1>
                             <p className="mt-2 text-sm text-slate-500">
                                 Pendaftaran untuk {event.nama_event} sudah
@@ -204,7 +204,7 @@ export default function EventCheckoutPage({
         );
         setFieldErrors((currentErrors) => ({
             ...currentErrors,
-            [`${field}-${index}`]: "",
+            [`${field}-${index}`]: '',
         }));
         setFormMessage(null);
     }
@@ -215,16 +215,16 @@ export default function EventCheckoutPage({
             const nextTickets = [...currentTickets];
             nextTickets[0] = {
                 ...nextTickets[0],
-                name: checked ? user.nama : "",
-                email: checked ? user.email : "",
+                name: checked ? user.nama : '',
+                email: checked ? user.email : '',
             };
 
             return nextTickets;
         });
         setFieldErrors((currentErrors) => ({
             ...currentErrors,
-            "name-0": "",
-            "email-0": "",
+            'name-0': '',
+            'email-0': '',
         }));
         setFormMessage(null);
     }
@@ -246,8 +246,8 @@ export default function EventCheckoutPage({
                 ...Array.from(
                     { length: clampedQuantity - currentTickets.length },
                     () => ({
-                        name: "",
-                        email: "",
+                        name: '',
+                        email: '',
                     }),
                 ),
             ];
@@ -261,25 +261,25 @@ export default function EventCheckoutPage({
 
         tickets.forEach((ticket, index) => {
             if (!ticket.name.trim()) {
-                nextErrors[`name-${index}`] = "Nama peserta wajib diisi.";
+                nextErrors[`name-${index}`] = 'Nama peserta wajib diisi.';
             }
 
             if (!ticket.email.trim()) {
-                nextErrors[`email-${index}`] = "Email peserta wajib diisi.";
+                nextErrors[`email-${index}`] = 'Email peserta wajib diisi.';
             } else if (!isValidEmail(ticket.email.trim())) {
-                nextErrors[`email-${index}`] = "Format email tidak valid.";
+                nextErrors[`email-${index}`] = 'Format email tidak valid.';
             }
         });
 
         if (!termsAccepted) {
-            nextErrors.terms = "Setujui syarat dan ketentuan pembelian tiket.";
+            nextErrors.terms = 'Setujui syarat dan ketentuan pembelian tiket.';
         }
 
         setFieldErrors(nextErrors);
 
         if (Object.keys(nextErrors).length > 0) {
             setFormMessage(
-                "Lengkapi data peserta dan setujui syarat pembelian.",
+                'Lengkapi data peserta dan setujui syarat pembelian.',
             );
 
             return;
@@ -297,7 +297,7 @@ export default function EventCheckoutPage({
                         errors.tickets ||
                         errors.event ||
                         Object.values(errors)[0] ||
-                        "Gagal membuat pesanan.";
+                        'Gagal membuat pesanan.';
                     setFormMessage(
                         Array.isArray(message) ? message[0] : message,
                     );
@@ -420,7 +420,7 @@ export default function EventCheckoutPage({
                                                     onChange={(event) =>
                                                         updateTicket(
                                                             index,
-                                                            "name",
+                                                            'name',
                                                             event.target.value,
                                                         )
                                                     }
@@ -462,7 +462,7 @@ export default function EventCheckoutPage({
                                                     onChange={(event) =>
                                                         updateTicket(
                                                             index,
-                                                            "email",
+                                                            'email',
                                                             event.target.value,
                                                         )
                                                     }
@@ -470,7 +470,7 @@ export default function EventCheckoutPage({
                                                     aria-readonly={isLocked}
                                                     title={
                                                         isLocked
-                                                            ? "Email terkunci karena tiket ini untuk akun yang sedang masuk."
+                                                            ? 'Email terkunci karena tiket ini untuk akun yang sedang masuk.'
                                                             : undefined
                                                     }
                                                     placeholder="E-tiket dikirim ke email ini"
@@ -482,7 +482,7 @@ export default function EventCheckoutPage({
                                                                 `email-${index}`
                                                             ],
                                                         ),
-                                                    )}${isLocked ? " cursor-not-allowed" : ""}`}
+                                                    )}${isLocked ? ' cursor-not-allowed' : ''}`}
                                                 />
                                                 {fieldErrors[
                                                     `email-${index}`
@@ -572,7 +572,7 @@ export default function EventCheckoutPage({
                                         </span>
                                         <span className="text-slate-700">
                                             {isFree
-                                                ? "Gratis"
+                                                ? 'Gratis'
                                                 : `${formatPrice(event.harga_tiket)} × ${quantity}`}
                                         </span>
                                     </div>
@@ -597,7 +597,7 @@ export default function EventCheckoutPage({
                                                 setFieldErrors(
                                                     (currentErrors) => ({
                                                         ...currentErrors,
-                                                        terms: "",
+                                                        terms: '',
                                                     }),
                                                 );
                                                 setFormMessage(null);
@@ -605,7 +605,7 @@ export default function EventCheckoutPage({
                                             className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0070D6]"
                                         />
                                         <span>
-                                            Saya setuju dengan{" "}
+                                            Saya setuju dengan{' '}
                                             <a
                                                 href="#"
                                                 onClick={(event) =>
@@ -614,7 +614,7 @@ export default function EventCheckoutPage({
                                                 className="font-semibold text-[#0070D6] hover:underline"
                                             >
                                                 Syarat & Ketentuan
-                                            </a>{" "}
+                                            </a>{' '}
                                             pembelian tiket.
                                         </span>
                                     </label>
@@ -630,14 +630,14 @@ export default function EventCheckoutPage({
                                         className="mt-4 w-full rounded-lg bg-[#0070D6] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0063BE] focus:ring-2 focus:ring-[#0070D6]/30 focus:ring-offset-2 focus:outline-none"
                                     >
                                         {isFree
-                                            ? "Konfirmasi pesanan"
-                                            : "Lanjut ke pembayaran"}
+                                            ? 'Konfirmasi pesanan'
+                                            : 'Lanjut ke pembayaran'}
                                     </button>
 
                                     <p className="mt-3 text-center text-xs leading-relaxed text-slate-500">
                                         {isFree
-                                            ? "Tiket gratis. Pastikan data peserta sudah benar sebelum melanjutkan."
-                                            : "Pembayaran melalui DOKU Checkout (Virtual Account, e-Wallet, dan lainnya). Kamu punya waktu 12 jam untuk membayar."}
+                                            ? 'Tiket gratis. Pastikan data peserta sudah benar sebelum melanjutkan.'
+                                            : 'Pembayaran melalui DOKU Checkout (Virtual Account, e-Wallet, dan lainnya). Kamu punya waktu 12 jam untuk membayar.'}
                                     </p>
                                 </section>
                             </div>

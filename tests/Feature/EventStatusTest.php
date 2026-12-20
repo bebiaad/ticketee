@@ -68,28 +68,31 @@ test('display_status follows one rule for every situation', function (string $st
     'started, not ended' => ['published', [-5, -1, 2], 'Berlangsung'],
     'end_at passed (not closed yet)' => ['published', [-50, -48, -45], 'Selesai'],
     'end_at exactly now' => ['published', [-10, -3, 0], 'Selesai'],
-    'closed in the database' => ['closed', [-50, -48, -45], 'Selesai'],
-    'closed even if end_at is still ahead' => ['closed', [24, 48, 51], 'Selesai'],
+    'closed in the database after end_at' => ['closed', [-50, -48, -45], 'Selesai'],
+    // closed is only bookkeeping: a future end_at still follows the schedule.
+    'closed with end_at still ahead follows dates' => ['closed', [24, 48, 51], 'Published'],
 ]);
 
 test('only Published events are open for orders', function () {
     expect(statusEvent('published', 24, 48, 51)->isOpenForOrders())->toBeTrue()
         ->and(statusEvent('published', -1, 5, 8)->isOpenForOrders())->toBeFalse()
         ->and(statusEvent('published', -5, -1, 2)->isOpenForOrders())->toBeFalse()
-        ->and(statusEvent('closed', 24, 48, 51)->isOpenForOrders())->toBeFalse()
+        ->and(statusEvent('closed', 24, 48, 51)->isOpenForOrders())->toBeTrue()
+        ->and(statusEvent('closed', -50, -48, -45)->isOpenForOrders())->toBeFalse()
         ->and(statusEvent('draft', 24, 48, 51)->isOpenForOrders())->toBeFalse();
 });
 
 test('deletable means draft or finished, using the same definition', function () {
     expect(statusEvent('draft')->isDeletable())->toBeTrue()
-        ->and(statusEvent('closed')->isDeletable())->toBeTrue()
+        ->and(statusEvent('closed', -50, -48, -45)->isDeletable())->toBeTrue()
+        ->and(statusEvent('closed', 24, 48, 51)->isDeletable())->toBeFalse()
         ->and(statusEvent('published', -50, -48, -45)->isDeletable())->toBeTrue()
         ->and(statusEvent('published', -5, -1, 2)->isDeletable())->toBeFalse()
         ->and(statusEvent('published')->isDeletable())->toBeFalse();
 });
 
 test('organizers can delete a closed event without orders', function () {
-    $event = statusEvent('closed');
+    $event = statusEvent('closed', -50, -48, -45);
 
     actingAsSupabaseUser(makeProfile())
         ->delete(route('events.destroy', $event))
@@ -131,10 +134,9 @@ test('events:close-finished is scheduled every ten minutes', function () {
 
 // --- rules that must keep working for closed events ---------------------
 
-test('closed events cannot be ordered', function () {
+test('closed events past end_at cannot be ordered', function () {
     makeProfile();
-    // Closed in the database even though end_at is still ahead.
-    $event = statusEvent('closed', 24, 48, 51);
+    $event = statusEvent('closed', -50, -48, -45);
 
     actingAsSupabaseUser(makeProfile(['nama' => 'Budi'], STATUS_BUYER_ID))
         ->post(route('events.checkout.store', $event), [
@@ -144,6 +146,32 @@ test('closed events cannot be ordered', function () {
 
     expect(Order::count())->toBe(0)
         ->and($event->fresh()->tiket_terjual)->toBe(0);
+});
+
+test('publishing a closed event with a later schedule reopens it', function () {
+    $event = statusEvent('closed', -50, -48, -45);
+
+    actingAsSupabaseUser(makeProfile())
+        ->put(route('events.update', $event), [
+            'intent' => 'publish',
+            'nama_event' => 'Seminar Status',
+            'organisasi' => 'Hima',
+            'kategori_event' => 'Seminar',
+            'deskripsi_event' => 'Dijadwalkan ulang.',
+            'lokasi' => 'Aula',
+            'start_at' => now()->addHours(48)->toIso8601String(),
+            'end_at' => now()->addHours(51)->toIso8601String(),
+            'registration_close_at' => now()->addHours(24)->toIso8601String(),
+            'harga_tiket' => 0,
+            'quota_tiket' => 10,
+        ])
+        ->assertSessionHasNoErrors();
+
+    $event->refresh();
+
+    expect($event->status)->toBe('published')
+        ->and($event->display_status)->toBe('Published')
+        ->and($event->isOpenForOrders())->toBeTrue();
 });
 
 test('participants of a closed event can still be checked in', function () {
@@ -188,25 +216,29 @@ test('the dashboard section lists only events that are not Selesai, nearest firs
     $ongoing = statusEvent('published', -5, -1, 2);
     $registrationClosed = statusEvent('published', -1, 5, 8);
     $ended = statusEvent('published', -50, -48, -45);
-    $closed = statusEvent('closed', 24, 30, 33);
+    // Closed with a future end_at follows the schedule (reschedule case).
+    $closedRescheduled = statusEvent('closed', 24, 30, 33);
+    $closedFinished = statusEvent('closed', -50, -48, -45);
 
     actingAsSupabaseUser(makeProfile())
         ->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
-            ->has('ongoingEvents', 4)
+            ->has('ongoingEvents', 5)
             // Ongoing first, then by nearest start_at.
             ->where('ongoingEvents.0.id', $ongoing->id)
             ->where('ongoingEvents.0.display_status', 'Berlangsung')
             ->where('ongoingEvents.1.id', $registrationClosed->id)
             ->where('ongoingEvents.1.display_status', 'Registrasi ditutup')
-            ->where('ongoingEvents.2.id', $open->id)
+            ->where('ongoingEvents.2.id', $closedRescheduled->id)
             ->where('ongoingEvents.2.display_status', 'Published')
-            ->where('ongoingEvents.3.id', $draft->id)
-            ->where('ongoingEvents.3.display_status', 'Draft')
+            ->where('ongoingEvents.3.id', $open->id)
+            ->where('ongoingEvents.3.display_status', 'Published')
+            ->where('ongoingEvents.4.id', $draft->id)
+            ->where('ongoingEvents.4.display_status', 'Draft')
             // Finished events still count for the statistics / Event Saya.
-            ->has('events', 6));
+            ->has('events', 7));
 
-    expect([$ended->display_status, $closed->display_status])->toBe(['Selesai', 'Selesai']);
+    expect([$ended->display_status, $closedFinished->display_status])->toBe(['Selesai', 'Selesai']);
 });
 
 test('the notFinished query matches display_status exactly', function () {

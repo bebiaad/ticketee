@@ -53,13 +53,15 @@ test('public lists hold only listed events, ongoing first then nearest start_at'
     $this->get(route($route, $query))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->has('publicEvents', 3)
+            ->has('publicEvents', 4)
             ->where('publicEvents.0.nama_event', 'Seminar Berlangsung')
             ->where('publicEvents.0.display_status', 'Berlangsung')
             ->where('publicEvents.1.nama_event', 'Seminar Registrasi Ditutup')
             ->where('publicEvents.1.display_status', 'Registrasi ditutup')
-            ->where('publicEvents.2.nama_event', 'Seminar Dibuka')
-            ->where('publicEvents.2.display_status', 'Published'));
+            ->where('publicEvents.2.nama_event', 'Seminar Closed Lebih Awal')
+            ->where('publicEvents.2.display_status', 'Published')
+            ->where('publicEvents.3.nama_event', 'Seminar Dibuka')
+            ->where('publicEvents.3.display_status', 'Published'));
 })->with('public lists');
 
 test('organizers do not see their own drafts or finished events in public lists', function (string $route, array $query) {
@@ -67,7 +69,7 @@ test('organizers do not see their own drafts or finished events in public lists'
 
     actingAsSupabaseUser(makeProfile())
         ->get(route($route, $query))
-        ->assertInertia(fn (Assert $page) => $page->has('publicEvents', 3));
+        ->assertInertia(fn (Assert $page) => $page->has('publicEvents', 4));
 })->with('public lists');
 
 test('an event leaves the public list once end_at passes, without the scheduler', function () {

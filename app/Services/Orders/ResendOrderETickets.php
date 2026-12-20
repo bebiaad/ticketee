@@ -35,7 +35,7 @@ class ResendOrderETickets
         if ($ticket !== null) {
             // A failed send leaves email_status untouched, so a ticket sent
             // earlier still reads is_sent: only a new sent_at means success.
-            $status = $ticket->fresh()?->email_status ?? [];
+            $status = $ticket->refresh()->email_status ?? [];
 
             if (! ($status['is_sent'] ?? false) || ($status['sent_at'] ?? null) === $previousSentAt) {
                 throw ValidationException::withMessages([

@@ -25,7 +25,7 @@ export function getRemaining(event) {
     return remainingOrderQuota(event);
 }
 
-/** Mirrors Event::isFinished(): closed, or past end_at. */
+/** Mirrors Event::displayStatus() === Selesai, which is end_at in the past. */
 export function isEventFinished(event) {
     return event.display_status === EVENT_STATUS.FINISHED;
 }

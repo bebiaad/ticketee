@@ -1,10 +1,10 @@
 <?php
 
-use Illuminate\Support\Str;
 use App\Enums\OrderStatus;
 use App\Models\Event;
 use App\Models\Order;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {

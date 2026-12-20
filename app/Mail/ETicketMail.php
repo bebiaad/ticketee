@@ -32,11 +32,8 @@ class ETicketMail extends Mailable
     public function content(): Content
     {
         $snapshot = $this->order->event_snapshot ?? [];
-        $wita = fn (?string $value) => $value
-            ? Carbon::parse($value)->setTimezone(Event::TIMEZONE)->locale('id')
-            : null;
-        $start = $wita($snapshot['start_at'] ?? null);
-        $end = $wita($snapshot['end_at'] ?? null);
+        $start = $this->witaTime($snapshot['start_at'] ?? null);
+        $end = $this->witaTime($snapshot['end_at'] ?? null);
 
         return new Content(
             view: 'mail.e-ticket',
@@ -61,5 +58,17 @@ class ETicketMail extends Mailable
     private function eventName(): string
     {
         return (string) ($this->order->event_snapshot['nama_event'] ?? 'Event');
+    }
+
+    private function witaTime(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        $time = Carbon::parse($value)->setTimezone(Event::TIMEZONE);
+        $time->locale('id');
+
+        return $time;
     }
 }

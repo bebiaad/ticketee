@@ -1,19 +1,18 @@
-import { create as createEvent } from "@/routes/events";
-import { Link } from "@inertiajs/react";
-import { useEffect, useRef, useState } from "react";
-import { useAuth } from "@/components/AuthProvider";
+import { create as createEvent } from '@/routes/events';
+import { Link } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '@/components/AuthProvider';
 import {
-    BellIcon,
     CloseIcon,
     GridIcon,
     LogoutIcon,
     MenuIcon,
     PlusIcon,
     SearchIcon,
-} from "@/components/DashboardIcons";
-import { getInitials } from "@/lib/user";
-import { dashboard as dashboardPage } from "@/routes";
-import { index as eventsIndex } from "@/routes/events";
+} from '@/components/DashboardIcons';
+import { getInitials } from '@/lib/user';
+import { dashboard as dashboardPage } from '@/routes';
+import { index as eventsIndex } from '@/routes/events';
 
 export default function DashboardNavbar({
     search,
@@ -36,10 +35,10 @@ export default function DashboardNavbar({
             }
         }
 
-        document.addEventListener("mousedown", handleClickOutside);
+        document.addEventListener('mousedown', handleClickOutside);
 
         return () =>
-            document.removeEventListener("mousedown", handleClickOutside);
+            document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
     function handleLogout() {

@@ -1,12 +1,12 @@
 <?php
 
-use Illuminate\Support\Str;
 use App\Enums\OrderStatus;
 use App\Models\DokuWebhookNotification;
 use App\Models\Event;
 use App\Models\Order;
 use App\Services\Doku\DokuSignature;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     fakeSupabaseConfig();

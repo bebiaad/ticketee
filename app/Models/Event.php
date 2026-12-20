@@ -84,18 +84,20 @@ class Event extends Model
     }
 
     /**
-     * Finished: closed in the database, or past end_at even if the
-     * `events:close-finished` command has not closed it yet.
+     * Finished when end_at has passed. Database `closed` is only the
+     * scheduler's bookkeeping — display and orders follow the schedule so
+     * extending end_at after auto-close works again without a stuck
+     * "Selesai" state.
      */
     public function isFinished(?CarbonInterface $now = null): bool
     {
-        return $this->status === 'closed' || $this->end_at->lte($now ?? now());
+        return $this->end_at->lte($now ?? now());
     }
 
     /**
      * Query form of `displayStatus() !== Selesai`: drafts (always "Draft",
-     * whatever their dates) plus events that are neither closed nor past
-     * end_at. Keep in step with isFinished() and displayStatus().
+     * whatever their dates) plus events still before end_at. Keep in step
+     * with isFinished() and displayStatus().
      *
      * @param  Builder<Event>  $query
      */
@@ -103,14 +105,13 @@ class Event extends Model
     {
         $query->where(fn (Builder $q) => $q
             ->where('status', 'draft')
-            ->orWhere(fn (Builder $q) => $q
-                ->where('status', '!=', 'closed')
-                ->where('end_at', '>', $now ?? now())));
+            ->orWhere('end_at', '>', $now ?? now()));
     }
 
     /**
-     * Events in the public lists: display_status "Published", "Registrasi
-     * ditutup" or "Berlangsung". The event page itself is not limited by this.
+     * Events in the public lists (homepage, Jelajahi Event, "Event lainnya"):
+     * not a draft, and not "Selesai". A direct event link is not limited by
+     * this. `closed` with end_at still ahead stays listed, matching isFinished().
      *
      * @param  Builder<Event>  $query
      */

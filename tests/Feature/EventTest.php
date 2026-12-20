@@ -172,14 +172,15 @@ test('updating keeps the poster when no new file is sent', function () {
     Http::assertNothingSent();
 });
 
-test('closed events stay closed when edited', function () {
+test('publishing a closed event reopens it to published', function () {
     $event = makeEvent(overrides: ['status' => 'closed']);
 
     actingAsSupabaseUser(makeProfile())
         ->put(route('events.update', $event), eventInput())
         ->assertSessionHasNoErrors();
 
-    expect($event->fresh()->status)->toBe('closed');
+    // Status follows the publish intent; finished display still comes from end_at.
+    expect($event->fresh()->status)->toBe('published');
 });
 
 test('quota cannot drop below tickets already sold', function () {
