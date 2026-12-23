@@ -8,7 +8,11 @@ import {
     SearchIcon,
     TrashIcon,
 } from '@/components/DashboardIcons';
-import { formatEventDateRange, getOwnedEvents } from '@/lib/dashboard';
+import {
+    formatEventDateRange,
+    getMonthlyTicketSales,
+    getOwnedEvents,
+} from '@/lib/dashboard';
 import {
     EVENT_STATUS,
     canDeleteEvent,
@@ -86,6 +90,65 @@ function SummaryItem({ label, value, suffix }) {
                     </span>
                 )}
             </p>
+        </div>
+    );
+}
+
+const chartTickSteps = 2;
+
+function SalesBarChart({ data }) {
+    const maxValue = Math.max(1, ...data.map((item) => item.value));
+    const ticks = Array.from(
+        { length: chartTickSteps },
+        (_, index) => (maxValue * (chartTickSteps - index)) / chartTickSteps,
+    );
+
+    return (
+        <div className="flex h-[240px] flex-col">
+            <p className="text-sm font-semibold text-[#101828]">
+                Penjualan tiket
+            </p>
+            <div className="mt-4 flex flex-1 flex-col justify-end">
+                <div className="relative flex flex-1 items-end gap-4 border-b border-dashed border-[#DDDDDD]">
+                    {ticks.map((tick, index) => (
+                        <span
+                            key={index}
+                            className="absolute left-0 text-xs text-[#616161]"
+                            style={{
+                                bottom: `${(tick / maxValue) * 100}%`,
+                            }}
+                        >
+                            {Math.round(tick)}
+                        </span>
+                    ))}
+                    <div className="flex h-full w-full items-end justify-around pl-8">
+                        {data.map((item) => (
+                            <div
+                                key={item.monthKey}
+                                className="flex h-full w-1/12 items-end justify-center"
+                                title={`${item.label}: ${item.value} tiket`}
+                            >
+                                <div
+                                    className="w-2/5 rounded-sm bg-[#006FD6] opacity-80"
+                                    style={{
+                                        height: `${(item.value / maxValue) * 100}%`,
+                                    }}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+                <div className="flex justify-around pt-2 pl-8">
+                    {data.map((item) => (
+                        <span
+                            key={item.monthKey}
+                            className="w-1/12 text-center text-xs text-[#616161]"
+                        >
+                            {item.label}
+                        </span>
+                    ))}
+                </div>
+            </div>
         </div>
     );
 }
@@ -176,6 +239,9 @@ export default function EventSayaPage() {
     );
     const query = search.trim().toLowerCase();
     const tableQuery = tableSearch.trim().toLowerCase();
+    const monthlyTicketSales = getMonthlyTicketSales(
+        events.map((event) => event.id),
+    );
 
     const filteredEvents = events.filter((event) => {
         if (activeTab !== 'all' && event.display_status !== activeTab) {
@@ -225,6 +291,10 @@ export default function EventSayaPage() {
                         <PlusIcon className="h-4 w-4" />
                         Buat Event
                     </Link>
+                </div>
+
+                <div className="mt-6 w-full overflow-hidden rounded-[14px] border border-[#E4E7EC] bg-white p-4">
+                    <SalesBarChart data={monthlyTicketSales} />
                 </div>
 
                 <div className="mt-6 flex flex-col divide-y divide-[#EEF0F3] overflow-hidden rounded-[14px] border border-[#E4E7EC] bg-white lg:flex-row lg:divide-x lg:divide-y-0">

@@ -1,4 +1,4 @@
-import { getCheckIns } from '@/lib/check-in';
+import { getCheckIns, getOrganizerTickets } from '@/lib/check-in';
 import { EVENT_STATUS } from '@/lib/event';
 import { getMyTickets } from '@/lib/order';
 import { getEvents } from '@/lib/organizer-events';
@@ -53,6 +53,47 @@ export function getTicketHoldings(userId, now = new Date()) {
 
 export function getCheckInCount(eventId) {
     return getCheckIns(eventId).length;
+}
+
+/**
+ * Paid tickets sold for the given events, per month, oldest first.
+ * Each ticket from organizerTickets counts as one sale, dated by `dibeli_pada`.
+ *
+ * @returns {Array<{ label: string, value: number, monthKey: string }>}
+ */
+export function getMonthlyTicketSales(eventIds, months = 9, now = new Date()) {
+    const eventIdSet = new Set(eventIds);
+    const buckets = [];
+    const bucketByKey = new Map();
+
+    for (let offset = months - 1; offset >= 0; offset -= 1) {
+        const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+        const monthKey = `${date.getFullYear()}-${date.getMonth()}`;
+        const bucket = {
+            label: date.toLocaleDateString('id-ID', { month: 'short' }),
+            value: 0,
+            monthKey,
+        };
+        buckets.push(bucket);
+        bucketByKey.set(monthKey, bucket);
+    }
+
+    getOrganizerTickets().forEach((ticket) => {
+        if (!eventIdSet.has(ticket.id_event) || !ticket.dibeli_pada) {
+            return;
+        }
+
+        const soldAt = new Date(ticket.dibeli_pada);
+        const bucket = bucketByKey.get(
+            `${soldAt.getFullYear()}-${soldAt.getMonth()}`,
+        );
+
+        if (bucket) {
+            bucket.value += 1;
+        }
+    });
+
+    return buckets;
 }
 
 export function getActiveTicketCount(userId, now = new Date()) {

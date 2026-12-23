@@ -11,6 +11,11 @@ export function getParticipants(eventId) {
     return organizerTickets.filter((ticket) => ticket.id_event === eventId);
 }
 
+/** Paid tickets of every event the signed-in user organizes. */
+export function getOrganizerTickets() {
+    return organizerTickets;
+}
+
 /** Check-ins for one event, newest first. */
 export function getCheckIns(eventId) {
     return getParticipants(eventId)
