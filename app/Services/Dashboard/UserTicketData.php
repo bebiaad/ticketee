@@ -53,6 +53,7 @@ class UserTicketData
 
         return $this->toList(
             $this->paidTicketsQuery()
+                ->with('order')
                 ->whereIn('event_id', $eventIds)
                 ->orderBy('created_at')
                 ->get()
@@ -62,6 +63,7 @@ class UserTicketData
                     'nama_peserta' => $ticket->peserta['nama'] ?? '',
                     'email_peserta' => $ticket->peserta['email'] ?? '',
                     'status_etiket' => ($ticket->email_status['is_sent'] ?? false) ? 'terkirim' : 'belum terkirim',
+                    'dibeli_pada' => ($ticket->order?->paid_at ?? $ticket->created_at)?->toIso8601String(),
                     'check_in' => $ticket->check_in === null ? null : [
                         'at' => $ticket->check_in['at'] ?? null,
                         'by_name' => $ticket->check_in['by_name'] ?? '',

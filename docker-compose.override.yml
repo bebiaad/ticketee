@@ -1,0 +1,7 @@
+# Local only: this network resolves Supabase through its own DNS.
+# Docker's built-in resolver does not, so the app container cannot reach the database.
+# Not for commit.
+services:
+    app:
+        dns:
+            - 10.101.214.15
