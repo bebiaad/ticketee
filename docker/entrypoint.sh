@@ -9,7 +9,7 @@ mkdir -p \
     storage/logs \
     storage/app/public \
     bootstrap/cache
-chmod -R ug+rwx storage bootstrap/cache 2>/dev/null || true
+find storage bootstrap/cache -type d -exec chmod ug+rwx {} + 2>/dev/null || true
 
 if [ ! -f vendor/autoload.php ]; then
     echo "Installing PHP dependencies (composer install)..."
