@@ -1,0 +1,24 @@
+# InfinityFree always serves htdocs/ and cannot point the document root at public/.
+# These rules send every request through public/, which also keeps .env, app/,
+# and vendor/ off the web. Symlinks are disabled on this host, so public
+# storage URLs are mapped to storage/app/public/ instead of `storage:link`.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Public disk files. [END] stops a second pass, so this rule cannot loop.
+    RewriteRule ^storage/(.*)$ /storage/app/public/$1 [END]
+
+    # A visitor who requested /public/... (including a cached trailing-slash
+    # redirect) is sent back to the unprefixed URL. THE_REQUEST is the original
+    # client line, so the internal rewrite below does not trigger this redirect.
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteCond %{THE_REQUEST} \s/public(?:[/?\s]|$) [NC]
+    RewriteRule ^public/?(.*)$ /$1 [R=301,L]
+
+    # In .htaccess, [L] starts another pass. Guard the catch-all so /public
+    # is not prefixed again, and so public/.htaccess can still route the request.
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteCond %{REQUEST_URI} !^/public(/|$)
+    RewriteRule ^(.*)$ /public/$1 [L]
+</IfModule>

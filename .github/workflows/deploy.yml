@@ -1,0 +1,352 @@
+# Deploy to InfinityFree after the tests workflow succeeds on a push to main.
+#
+# composer setup is for local machines only. It copies .env.example, generates
+# a new APP_KEY, and migrates. This workflow installs production PHP
+# dependencies, builds the frontend with `npm run build`, migrates from the
+# runner, then uploads the tree. optimize-autoloader is turned off before
+# install, because InfinityFree drops PHP files larger than 1MB and
+# `dump-autoload --optimize` cannot take a false value.
+#
+# Secrets belong on the GitHub Environment named "production", not in this file.
+# Required: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, PRODUCTION_ENV
+# Optional repository variable: FTP_SERVER_DIR (default htdocs/, trailing slash added)
+#
+# PRODUCTION_ENV is written only on the runner, used for `php artisan migrate`,
+# and deleted before FTP. Upload the same file once, yourself, over explicit
+# FTPS. It is excluded from every sync, so a deploy cannot overwrite or delete it.
+#
+# Free InfinityFree accounts do not provide pdo_pgsql and block outbound
+# database ports. GitHub Actions can still migrate Supabase. PHP on the free
+# host cannot open that Postgres connection.
+
+name: deploy
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["tests"]
+    types: [completed]
+
+# One deploy at a time. Do not cancel an upload that is already on the FTP
+# connection. A queued run checks that its commit is still the tip of main
+# before it builds, and again before it migrates or uploads.
+concurrency:
+  group: deploy-infinityfree
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy via FTPS
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 90
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (
+        github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main'
+      )
+
+    steps:
+      - name: Deploy only the current main commit
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          tip=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          if [ "$tip" != "$DEPLOY_SHA" ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::main is ${tip}; this run is ${DEPLOY_SHA}. Skipping so an older commit cannot replace production."
+            exit 0
+          fi
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout code
+        if: success() && steps.gate.outputs.deploy == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Verify production secrets
+        if: success() && steps.gate.outputs.deploy == 'true'
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          PRODUCTION_ENV: ${{ secrets.PRODUCTION_ENV }}
+        run: |
+          set -euo pipefail
+          missing=0
+          require() {
+            if [ -z "$2" ]; then
+              echo "::error::Add the $1 secret to the production environment. Do not commit it."
+              missing=1
+            fi
+          }
+          require FTP_SERVER "$FTP_SERVER"
+          require FTP_USERNAME "$FTP_USERNAME"
+          require FTP_PASSWORD "$FTP_PASSWORD"
+          require PRODUCTION_ENV "$PRODUCTION_ENV"
+          exit "$missing"
+
+      - name: Resolve upload directory
+        if: success() && steps.gate.outputs.deploy == 'true'
+        id: target
+        env:
+          FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR }}
+        run: |
+          set -euo pipefail
+          dir="${FTP_SERVER_DIR:-htdocs/}"
+          dir="${dir#./}"
+          case "$dir" in
+            *..*)
+              echo "::error::FTP_SERVER_DIR must not contain .."
+              exit 1
+              ;;
+          esac
+          case "$dir" in
+            */) ;;
+            *) dir="${dir}/" ;;
+          esac
+          echo "dir=${dir}" >> "$GITHUB_OUTPUT"
+          echo "Remote directory: ${dir}"
+
+      - name: Setup PHP
+        if: success() && steps.gate.outputs.deploy == 'true'
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_pgsql, pgsql
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        if: success() && steps.gate.outputs.deploy == 'true'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install production PHP dependencies
+        if: success() && steps.gate.outputs.deploy == 'true'
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          chmod 600 .env
+          composer config optimize-autoloader false --no-interaction --no-plugins
+          composer install --no-dev --prefer-dist --no-interaction --no-progress --no-scripts
+          find vendor -depth -type d \( -name tests -o -name Tests -o -name test \) -exec rm -rf {} +
+          find vendor -type f -name '*.md' -delete
+          composer dump-autoload --no-dev --no-interaction --no-scripts
+          php artisan key:generate --force --no-interaction --ansi
+          php artisan package:discover --ansi
+
+      - name: Build frontend
+        if: success() && steps.gate.outputs.deploy == 'true'
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+
+      - name: Prepare the upload tree
+        id: prepared
+        if: success() && steps.gate.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          rm -f .env .env.backup .env.production
+          test ! -e .env
+          test ! -e .env.backup
+          test ! -e .env.production
+          test -f .htaccess
+          test -f public/index.php
+          test -f public/.htaccess
+          test -d vendor
+          if [ ! -f public/build/manifest.json ] && [ ! -f public/build/.vite/manifest.json ]; then
+            echo "::error::Frontend build did not produce a Vite manifest."
+            exit 1
+          fi
+          rm -rf .git node_modules tests .github .phpunit.cache
+          rm -f public/hot .phpunit.result.cache auth.json
+          find bootstrap/cache -type f -name '*.php' ! -name 'packages.php' ! -name 'services.php' -delete
+          find storage/framework/views storage/framework/cache storage/logs -type f ! -name '.gitignore' -delete
+          big=$(find . -type f -name '*.php' -size +1024k -print)
+          if [ -n "$big" ]; then
+            echo "::error::InfinityFree silently drops PHP files larger than 1MB. These would be missing after upload:"
+            printf '%s\n' "$big"
+            exit 1
+          fi
+          count=$(find . -type f | wc -l)
+          echo "Files in the upload tree: ${count}"
+          if [ "$count" -gt 40000 ]; then
+            echo "::warning::This tree is large for an InfinityFree inode quota. The upload may be slow or rejected."
+          fi
+          tip=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          if [ "$tip" != "$DEPLOY_SHA" ]; then
+            echo "upload=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::main moved to ${tip} while this run was building ${DEPLOY_SHA}. Not uploading."
+            exit 0
+          fi
+          echo "upload=true" >> "$GITHUB_OUTPUT"
+
+      - name: Migrate production database
+        if: success() && steps.prepared.outputs.upload == 'true'
+        env:
+          PRODUCTION_ENV: ${{ secrets.PRODUCTION_ENV }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f .env' EXIT
+          php <<'PHP'
+          <?php
+
+          $raw = getenv('PRODUCTION_ENV');
+          if (! is_string($raw) || trim($raw) === '') {
+              fwrite(STDERR, "PRODUCTION_ENV is empty.\n");
+              exit(1);
+          }
+
+          $raw = preg_replace('/^\xEF\xBB\xBF/', '', $raw) ?? $raw;
+          $raw = str_replace(["\r\n", "\r"], "\n", $raw);
+          if (! str_ends_with($raw, "\n")) {
+              $raw .= "\n";
+          }
+
+          $values = [];
+          foreach (explode("\n", $raw) as $line) {
+              $line = trim($line);
+              if ($line === '' || str_starts_with($line, '#')) {
+                  continue;
+              }
+              if (! str_contains($line, '=')) {
+                  fwrite(STDERR, "PRODUCTION_ENV has a line without an equals sign.\n");
+                  exit(1);
+              }
+              [$key, $value] = explode('=', $line, 2);
+              $key = trim($key);
+              $value = trim($value);
+              if (strlen($value) >= 2) {
+                  $quote = $value[0];
+                  if (($quote === '"' || $quote === "'") && str_ends_with($value, $quote)) {
+                      $value = substr($value, 1, -1);
+                  }
+              }
+              $values[$key] = $value;
+          }
+
+          $required = [
+              'APP_NAME', 'APP_ENV', 'APP_KEY', 'APP_DEBUG', 'APP_URL',
+              'DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD', 'DB_SSLMODE',
+              'SUPABASE_URL', 'SUPABASE_ANON_KEY',
+              'SESSION_DRIVER', 'CACHE_STORE', 'QUEUE_CONNECTION',
+          ];
+          $missing = [];
+          foreach ($required as $key) {
+              if (! array_key_exists($key, $values) || $values[$key] === '') {
+                  $missing[] = $key;
+              }
+          }
+          if ($missing !== []) {
+              fwrite(STDERR, 'PRODUCTION_ENV is missing or empty: '.implode(', ', $missing)."\n");
+              exit(1);
+          }
+
+          $fail = function (string $message): void {
+              fwrite(STDERR, $message."\n");
+              exit(1);
+          };
+
+          if ($values['APP_ENV'] !== 'production') {
+              $fail('APP_ENV must be production.');
+          }
+          if (! in_array(strtolower($values['APP_DEBUG']), ['false', '0'], true)) {
+              $fail('APP_DEBUG must be false.');
+          }
+          if (preg_match('/^base64:[A-Za-z0-9+\/=]{40,}$/', $values['APP_KEY']) !== 1) {
+              $fail('APP_KEY must come from `php artisan key:generate --show`.');
+          }
+          if (preg_match('#^https://\S+$#', $values['APP_URL']) !== 1 || str_contains($values['APP_URL'], 'localhost')) {
+              $fail('APP_URL must be the public https URL of this site.');
+          }
+          if ($values['DB_CONNECTION'] !== 'pgsql') {
+              $fail('DB_CONNECTION must be pgsql.');
+          }
+          if ($values['DB_SSLMODE'] !== 'verify-full') {
+              $fail('DB_SSLMODE must be verify-full so the database certificate and hostname are checked.');
+          }
+          if (($values['DB_SSLROOTCERT'] ?? '') === '') {
+              $values['DB_SSLROOTCERT'] = 'system';
+              if (preg_match('/^DB_SSLROOTCERT=.*$/m', $raw) === 1) {
+                  $raw = preg_replace('/^DB_SSLROOTCERT=.*$/m', 'DB_SSLROOTCERT=system', $raw) ?? $raw;
+              } else {
+                  $raw .= "DB_SSLROOTCERT=system\n";
+              }
+              fwrite(STDERR, "DB_SSLROOTCERT was empty. Using the operating system trust store.\n");
+          }
+          if (str_contains($values['DB_HOST'], 'your-project-ref') || str_contains($values['DB_USERNAME'], 'your-project-ref')) {
+              $fail('DB_HOST and DB_USERNAME still use the example placeholder.');
+          }
+          if (in_array($values['DB_PASSWORD'], ['your-supabase-db-password', 'password', 'secret'], true)) {
+              $fail('DB_PASSWORD is still a placeholder.');
+          }
+          if (preg_match('#^https://#', $values['SUPABASE_URL']) !== 1) {
+              $fail('SUPABASE_URL must start with https://.');
+          }
+          if ($values['SESSION_DRIVER'] !== 'file') {
+              $fail('SESSION_DRIVER must be file. This host has no Redis.');
+          }
+          if ($values['CACHE_STORE'] !== 'file') {
+              $fail('CACHE_STORE must be file. This host has no Redis or Memcached.');
+          }
+          if ($values['QUEUE_CONNECTION'] !== 'sync') {
+              $fail('QUEUE_CONNECTION must be sync. This host cannot run queue workers.');
+          }
+
+          if (file_put_contents('.env', $raw) === false) {
+              $fail('Could not write the temporary env file.');
+          }
+          chmod('.env', 0600);
+          PHP
+          php artisan migrate --force --no-interaction --isolated --ansi
+
+      - name: Deploy over explicit FTPS
+        if: success() && steps.prepared.outputs.upload == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          # Require a trusted CA and a certificate that matches FTP_SERVER.
+          # loose sets Node rejectUnauthorized to false and would accept an intercepted certificate.
+          security: strict
+          local-dir: ./
+          server-dir: ${{ steps.target.outputs.dir }}
+          dangerous-clean-slate: false
+          log-level: standard
+          timeout: 120000
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/node_modules/**
+            **/tests/**
+            .env
+            .env.*
+            **/.env
+            **/.env.*
+            **/auth.json
+            **/public/hot
+            **/.phpunit.cache/**
+            **/.phpunit.result.cache
